@@ -108,4 +108,3 @@ services:
 volumes:
   db_redis_cache_scrappys_cache:
   postgres_data_scrappys_metadata:
-  rabbitmq_data:

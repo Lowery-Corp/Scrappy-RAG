@@ -11,10 +11,6 @@ class Settings(BaseSettings):
     minio_secure: bool
     internal_api_username: str
     internal_api_password: str
-    celery_broker_url: str
-    celery_result_backend: str
-    rabbitmq_default_user: str
-    rabbitmq_default_pass: str
     cookie_key: str
     cookie_secure: bool = True
     scrappys_api_key: str

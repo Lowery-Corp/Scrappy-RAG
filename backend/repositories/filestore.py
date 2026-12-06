@@ -164,7 +164,8 @@ async def add_file_to_bucketstore(
     user_id: uuid.UUID,
     file_path: str,
     file: UploadFile,
-    session: AsyncSession
+    session: AsyncSession,
+    access_token: str,
 ) -> dict[str, str | bool]:
     user_bucketstore = await get_user_bucketstore(user_id=user_id, session=session)
     bucket_name = user_bucketstore.bucket_name
@@ -242,7 +243,13 @@ async def add_file_to_bucketstore(
             raise RuntimeError(f"Failed to create file job for file ID {new_user_file.file_id} and user ID {user_id}")
 
         try:
-            queued_task = await enqueue_file_ingestion_task(file_job_ids=[new_file_job.job_id])
+            queued_task = await enqueue_file_ingestion_task(
+                file_id=new_user_file.file_id,
+                storage_key=storage_key,
+                user_id=user_id,
+                file_job_id=new_file_job.job_id,
+                access_token=access_token,
+            )
         except TaskQueueError as exc:
             await update_file_job(
                 job_id=new_file_job.job_id,
@@ -264,8 +271,7 @@ async def add_file_to_bucketstore(
                 status="queued",
                 queued_at=queued_at,
                 queue_name=queued_task.queue_name,
-                started_at=queued_at,
-                worker_id=queued_task.celery_task_id,
+                worker_id=queued_task.task_id,
             ),
             session=session,
         )

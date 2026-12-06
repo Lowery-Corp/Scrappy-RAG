@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from schemas.user import AuthorizedUser
+from core.config import settings
 
 from auth.dependencies import get_current_user
 from cache.app_cache import CACHE_PREFIX, USER_CACHE_TTL_SECONDS, app_cache
@@ -85,6 +86,7 @@ async def rename_path(
 @router.post("/upload")
 async def upload_file(
     file_path: str,
+    request: Request,
     file: UploadFile = File(...),
     current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session)
@@ -101,6 +103,7 @@ async def upload_file(
         file_path=file_path,
         file=file,
         session=session,
+        access_token=request.cookies.get(settings.cookie_key, ""),
     )
     if not insert_status.get("ok"):
         raise HTTPException(

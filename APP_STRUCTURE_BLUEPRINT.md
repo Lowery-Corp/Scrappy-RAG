@@ -51,7 +51,7 @@ backend FastAPI API
   |
   +--> PostgreSQL with pgvector
   +--> Redis cache
-  +--> Celery/offload task publisher when configured
+  +--> Private Async Worker Service API for document processing
   +--> OpenAI Responses/Conversations API through the OpenAI repository
   +--> External/object storage integrations through repository/client modules
 ```
@@ -64,7 +64,7 @@ Docker Compose services:
 | `backend` | FastAPI backend served by Uvicorn. | `8000` |
 | `postgres` | PostgreSQL 17 with pgvector support. | `5432` |
 | `db-cache` | Redis cache. | `6379` |
-| `rabbitmq_data` volume | Declared volume reserved for queue/broker data; no RabbitMQ service is currently active in `docker-compose.yaml`. | n/a |
+| `async-worker` integration | Private Async Worker Service API used for document ingestion. | configured by `OFFLOAD_API_URL` |
 
 ## Frontend: `frontend/`
 
@@ -194,7 +194,6 @@ backend/
 ├── httpxC/
 ├── middleware/
 ├── models/
-├── offload_tasks/
 ├── repositories/
 ├── schemas/
 └── alembic/
@@ -222,8 +221,7 @@ backend/
 | `httpxC/` | Shared HTTP client wrapper for outbound HTTP calls. |
 | `middleware/` | Custom request middleware, currently request ID handling. |
 | `models/` | SQLAlchemy ORM models. |
-| `offload_tasks/` | Celery application configuration for publishing/handling background offload tasks when a broker and worker are configured. |
-| `repositories/` | Data access and integration layer for database records, auth, MinIO, file store, OpenAI, offload tasks, and token blacklist operations. |
+| `repositories/` | Data access and integration layer for database records, auth, MinIO, file store, OpenAI, the private Async Worker API, and token blacklist operations. |
 | `schemas/` | Pydantic schemas for request/response validation. |
 | `alembic/` | Database migration environment and migration versions. |
 
@@ -344,7 +342,7 @@ Important conventions:
 - Shared infrastructure environment belongs in root `.env`.
 - Postgres data is stored in the named Docker volume `postgres_data_scrappys_metadata`.
 - Redis data/cache volume is `db_redis_cache_scrappys_cache`.
-- `rabbitmq_data` is declared, but no RabbitMQ service is currently active. Add a broker service before relying on Celery task publishing in the local stack.
+- Document ingestion depends on the private Async Worker Service being reachable through `OFFLOAD_API_URL`.
 
 ## Naming Conventions
 

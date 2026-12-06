@@ -63,10 +63,10 @@ const structure = [
       "MinIO-compatible storage keeps raw user files in per-user buckets while the database stores searchable metadata.",
   },
   {
-    name: "Redis, RabbitMQ, and Celery",
+    name: "Redis and Async Worker Service",
     role: "Caching and workers",
     details:
-      "Redis supports backend caching, while RabbitMQ and Celery run file jobs for offloaded parsing, chunking, embedding, and readiness updates.",
+      "Redis supports backend caching, while the private Async Worker Service runs document parsing, chunking, embedding, and readiness updates.",
   },
 ];
 

@@ -127,7 +127,7 @@ The backend configuration references services that are not currently defined as 
 
 MinIO support exists in backend dependencies and repository code, but there is no MinIO container currently defined in `docker-compose.yaml`.
 
-RabbitMQ is mentioned by a declared Docker volume, but there is no active RabbitMQ service currently defined in `docker-compose.yaml`.
+Document ingestion is submitted to the private Async Worker Service API through `OFFLOAD_API_URL`; Scrappy no longer publishes directly to RabbitMQ or Celery.
 
 ## Configuration
 

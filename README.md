@@ -38,7 +38,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - File uploads create `UserFile` metadata, sync the user bucket structure, create a file job, and enqueue ingestion work when the queue is available.
 - File jobs, chunks, conversations, messages, query logs, and retrieval logs are modeled in the backend.
 - Redis support is present for backend caching.
-- Celery/offload task publishing support exists for document ingestion workflows.
+- Document ingestion is submitted to the private Async Worker Service API.
 
 ## Architecture
 
@@ -69,7 +69,7 @@ The repository is split into two application services plus supporting infrastruc
 - MinIO-compatible object storage integration.
 - External authentication service integration.
 - File metadata, file jobs, file chunks, and conversation APIs.
-- Background/offload queue publishing support for document ingestion.
+- Private Async Worker API integration for document ingestion.
 - Health check endpoints.
 
 ## Tech Stack
@@ -98,7 +98,7 @@ The repository is split into two application services plus supporting infrastruc
 - PostgreSQL 17 with pgvector image
 - Redis
 - External auth API when configured
-- External/offload services when configured
+- Private Async Worker Service when configured
 - MinIO-compatible object storage when configured
 
 ## Getting Started
@@ -286,7 +286,6 @@ scrappy/
 │   ├── models/             # SQLAlchemy models
 │   ├── repositories/       # Data access and external integrations
 │   ├── schemas/            # Pydantic request/response schemas
-│   ├── offload_tasks/      # Celery app/task queue configuration
 │   └── alembic/            # Database migrations
 └── docker-compose.yaml     # Local frontend, backend, Postgres, and Redis stack
 ```
@@ -295,7 +294,7 @@ scrappy/
 
 - The app is still under active development.
 - MinIO-compatible object storage is required by the file store, but a MinIO container is not currently defined in `docker-compose.yaml`.
-- External auth and offload APIs must be configured for the full production-like workflow.
+- External auth and the private Async Worker API must be configured for the full production-like workflow.
 - File metadata identifier naming should be cleaned up so UUID and integer-ID routes are explicit.
 - Folder creation and rename behavior in the UI is still mostly client-side and may need backend persistence work.
 
