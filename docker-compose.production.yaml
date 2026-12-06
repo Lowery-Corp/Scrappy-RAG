@@ -26,6 +26,8 @@ services:
     command: python -m uvicorn main:app --host 0.0.0.0 --port 8000
     env_file:
       - ./backend/.env
+    environment:
+      AUTH_API_URL: http://100.97.236.10:8002
     ports:
       - "8010:8000"
     depends_on:

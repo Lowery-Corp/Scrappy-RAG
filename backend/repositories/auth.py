@@ -15,7 +15,6 @@ async def login_user(username: str, password: str) -> str:
         json={
             "email": username,
             "password": password,
-            "internal": True
         },
     )
     response.raise_for_status()
@@ -31,8 +30,8 @@ async def login_user(username: str, password: str) -> str:
 @build_http_retry(attempts=2)
 async def get_user_from_token(token: str) -> AuthorizedUser | None:
     auth_endpoint = f"{settings.auth_api_url}/api/v1/auth/me"
-    headers = {"token": token}
-    response = await http_client.post(auth_endpoint, headers=headers)
+    headers = {"Authorization": f"Bearer {token}"}
+    response = await http_client.get(auth_endpoint, headers=headers)
     response.raise_for_status()
     data = response.json()
 
