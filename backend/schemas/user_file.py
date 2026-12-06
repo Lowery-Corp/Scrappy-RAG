@@ -2,7 +2,32 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+
+
+VISIBLE_FILE_STATUS_MAP = {
+    "uploaded": "uploaded",
+    "pending": "processing",
+    "queued": "processing",
+    "processing": "processing",
+    "running": "processing",
+    "cancellation_requested": "processing",
+    "chunking": "processing",
+    "embedding": "processing",
+    "succeeded": "complete",
+    "chunked": "complete",
+    "ready": "complete",
+    "complete": "complete",
+    "dispatch_failed": "failed",
+    "cancelled": "failed",
+    "error": "failed",
+    "failed": "failed",
+}
+
+
+def normalize_visible_file_status(value: object) -> str:
+    normalized = str(value or "uploaded").lower()
+    return VISIBLE_FILE_STATUS_MAP.get(normalized, "failed")
 
 
 class UserFileCreate(BaseModel):
@@ -48,6 +73,11 @@ class UserFileRead(BaseModel):
     # checksum_sha256: str | None
     status: str
     # error_message: str | None
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status(cls, value: object) -> str:
+        return normalize_visible_file_status(value)
     # uploaded_at: datetime
     # parsed_at: datetime | None
     # indexed_at: datetime | None

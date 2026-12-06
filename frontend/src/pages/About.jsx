@@ -12,16 +12,16 @@ const capabilities = [
     title: "Document chat",
     stat: "Ask",
     description:
-      "Attach ready documents to conversations, ask questions, compare material, and keep the selected sources tied to chat history.",
+      "Attach complete documents to conversations, ask questions, compare material, and keep the selected sources tied to chat history.",
     color:
       "border-sky-200 bg-sky-50 text-sky-900 shadow-sky-200/70 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100 dark:shadow-sky-950/30",
     accent: "bg-sky-500",
   },
   {
     title: "Processing flow",
-    stat: "Ready",
+    stat: "Complete",
     description:
-      "Track uploads through jobs and metadata so ingestion, chunking, indexing, and readiness can run outside the main interface.",
+      "Expose a simple four-state document lifecycle—uploaded, processing, complete, and failed—while the private worker handles detailed ingestion stages.",
     color:
       "border-emerald-200 bg-emerald-50 text-emerald-900 shadow-emerald-200/70 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100 dark:shadow-emerald-950/30",
     accent: "bg-emerald-500",
@@ -66,7 +66,7 @@ const structure = [
     name: "Redis and Async Worker Service",
     role: "Caching and workers",
     details:
-      "Redis supports backend caching, while the private Async Worker Service runs document parsing, chunking, embedding, and readiness updates.",
+      "Redis supports backend caching, while the private Async Worker Service runs document parsing, chunking, embedding, and completion updates.",
   },
 ];
 

@@ -10,7 +10,7 @@ from models.user_filestore import UserFileStore
 from models.user_file import UserFile
 from cache.app_cache import app_cache
 from schemas.file_job import FileJobCreate, FileJobUpdate
-from schemas.user_file import UserFileCreate
+from schemas.user_file import UserFileCreate, normalize_visible_file_status
 from repositories.minio import (
     create_bucket,
     create_folder_in_minio,
@@ -303,7 +303,7 @@ async def get_user_bucketstore_structure(user_id: uuid.UUID, session: AsyncSessi
             "updated_at": user_file.updated_at.isoformat(),
             "uploaded_at": user_file.uploaded_at.isoformat(),
             "file_size_bytes": user_file.file_size_bytes,
-            "status": user_file.status,
+            "status": normalize_visible_file_status(user_file.status),
         }
         for user_file in user_files
     }

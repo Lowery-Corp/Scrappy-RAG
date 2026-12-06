@@ -1,6 +1,6 @@
 # Scrappy
 
-Scrappy is a full-stack document workspace for uploading user files, tracking their processing state, and using ready documents as context in AI-assisted chat conversations. The app is currently under active development, but the main user-facing flows are in place: authenticated access, a file store, document chat, admin-oriented metadata endpoints, and an About landing page that explains the product and structure.
+Scrappy is a full-stack document workspace for uploading user files, tracking their four-state lifecycle, and using complete documents as context in AI-assisted chat conversations. The app is currently under active development, but the main user-facing flows are in place: authenticated access, a file store, document chat, admin-oriented metadata endpoints, and an About landing page that explains the product and structure.
 
 ## Current App Status
 
@@ -21,13 +21,13 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - File statuses render as colored badges:
   - `uploaded`: blue
   - `processing`: amber
-  - `ready`: green
-  - `error`: red
+  - `complete`: green
+  - `failed`: red
   - unknown statuses: gray
 
 ### Document Chat
 - Users can create and revisit document chat conversations.
-- The chat file sidebar only shows files with status `ready`.
+- The chat file sidebar only shows files with status `complete`.
 - The sidebar still filters selectable files to PDFs.
 - Conversations can retain selected file IDs as relevant context.
 - Streaming chat message support exists through the frontend conversation services and backend conversation endpoints.
@@ -57,7 +57,7 @@ The repository is split into two application services plus supporting infrastruc
 - File store interface with drag-and-drop upload.
 - File rows with status badges, file size, created date, and updated date.
 - Document chat interface with conversation history.
-- Chat file selector limited to ready PDF files.
+- Chat file selector limited to complete PDF files.
 - Responsive styling with Tailwind CSS and dark-mode classes.
 
 ### Backend (`backend`)
