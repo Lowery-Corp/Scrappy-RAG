@@ -23,7 +23,23 @@ class AuthContractTests(unittest.IsolatedAsyncioTestCase):
             json={"email": "user@example.com", "password": "password"},
         )
 
-    async def test_current_user_uses_vaults_bearer_contract(self) -> None:
+    async def test_current_user_rejects_malformed_auth_response(self) -> None:
+        response = Mock()
+        response.json.return_value = {
+            "id": "not-a-uuid",
+            "username": "user@example.com",
+            "is_admin": "not-a-bool",
+        }
+        response.raise_for_status.return_value = None
+
+        with patch(
+            "repositories.auth.http_client.get",
+            new=AsyncMock(return_value=response),
+        ):
+            user = await get_user_from_token("session-token")
+
+        self.assertIsNone(user)
+
         response = Mock()
         response.json.return_value = {
             "id": "dc8805dd-a710-4bf2-8c11-75af04ea52ef",

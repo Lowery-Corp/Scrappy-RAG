@@ -2,7 +2,7 @@ import uuid
 from typing import Any
 
 from httpxC.http_client import http_client
-from schemas.user import AuthorizedUser
+from schemas.user import AuthServiceUser, AuthorizedUser
 from core.config import settings
 from core.retry import build_http_retry
 
@@ -37,10 +37,15 @@ async def get_user_from_token(token: str) -> AuthorizedUser | None:
 
     if not data or "id" not in data or "username" not in data:
         return None
+    try:
+        auth_user = AuthServiceUser.model_validate(data)
+    except ValueError:
+        return None
+
     return AuthorizedUser(
-        id=uuid.UUID(data.get("id", "")),
-        username=data.get("username", ""),
-        is_admin=data.get("is_admin", False),
+        id=auth_user.id,
+        username=auth_user.username,
+        is_admin=auth_user.is_admin,
     )
 
 
