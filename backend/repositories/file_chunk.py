@@ -5,6 +5,7 @@ import uuid
 
 from cache.app_cache import app_cache
 from models.file_chunk import FileChunk
+from repositories.ownership import require_file_exists
 from schemas.file_chunk import FileChunkCreate, FileChunkRead, FileChunkUpdate
 
 
@@ -13,6 +14,7 @@ async def create_file_chunk(
     session: AsyncSession,
 ) -> FileChunk | None:
     create_values = file_chunk.model_dump(exclude_none=True)
+    await require_file_exists(session, file_chunk.file_id)
 
     try:
         created_file_chunk = await session.scalar(
