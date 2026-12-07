@@ -12,6 +12,9 @@ Executed in a freshly built backend image with non-production dummy environment 
 - `tests.test_ingestion_states`: 3 passed
 - `tests.test_contracts`: 4 passed
 - `tests.test_auth_contract`: 2 passed after strict auth-response validation
+- Full pytest suite: **39 passed** in a disposable backend container after installing the test-only `pytest-asyncio` plugin.
+- `python3 -m compileall -q backend`: passed.
+- Interpolated request-path SQL scan: 0 matches.
 
 ## Implemented controls
 
