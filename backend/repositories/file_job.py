@@ -4,6 +4,7 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cache.app_cache import app_cache
+from core.ingestion_states import validate_file_job_transition
 from models.file_job import FileJob
 from models.user_file import UserFile
 from schemas.file_job import FileJobCreate, FileJobUpdate, FileJobRead
@@ -92,6 +93,10 @@ async def update_file_job(
     update_values = file_job_update.model_dump(exclude_unset=True)
     if not update_values:
         raise ValueError("No fields to update provided")
+
+    requested_status = update_values.get("status")
+    if requested_status is not None:
+        validate_file_job_transition(existing_file_job.status, requested_status)
 
     updated_file_job = await session.scalar(
         update(FileJob)
