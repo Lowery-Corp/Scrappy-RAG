@@ -7,14 +7,11 @@ from minio.deleteobjects import DeleteObject
 from typing import Any, BinaryIO
 
 from core.config import settings
+from core.storage_paths import normalize_user_storage_path
 
 
 def _normalize_path(path: str) -> str:
-    normalized = path.replace("\\", "/").strip("/")
-    parts = [part for part in normalized.split("/") if part not in ("", ".")]
-    if any(part == ".." for part in parts):
-        raise ValueError("Invalid storage path")
-    return "/".join(parts)
+    return normalize_user_storage_path(path)
 
 
 @lru_cache
