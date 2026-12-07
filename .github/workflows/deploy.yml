@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           : "${SERVER_HOST:?SERVER_HOST secret is required}"
           tailscale status
-          tailscale ping "$SERVER_HOST"
+          tailscale ping --until-direct=false "$SERVER_HOST"
           timeout 10 bash -c "</dev/tcp/${SERVER_HOST}/22"
 
       - name: Prepare deployment directory
