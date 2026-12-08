@@ -242,7 +242,12 @@ async def add_file_to_bucketstore(
             raise RuntimeError(f"Failed to create file job for file ID {new_user_file.file_id} and user ID {user_id}")
 
         try:
-            queued_task = await enqueue_file_ingestion_task(file_job_ids=[new_file_job.job_id])
+            queued_task = await enqueue_file_ingestion_task(
+                file_id=new_user_file.file_id,
+                storage_key=new_user_file.storage_key,
+                user_id=new_user_file.user_id,
+                file_job_id=new_file_job.job_id,
+            )
         except TaskQueueError as exc:
             await update_file_job(
                 job_id=new_file_job.job_id,
