@@ -136,6 +136,7 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           SERVER_APP_DIR: ${{ secrets.SERVER_APP_DIR }}
           IMAGE_TAG: ${{ github.sha }}
+          LITELLM_KEY: ${{ secrets.LITELLM_KEY }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
@@ -143,13 +144,14 @@ jobs:
           port: 22
           protocol: tcp4
           timeout: 1m
-          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,SERVER_APP_DIR,IMAGE_TAG
+          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,SERVER_APP_DIR,IMAGE_TAG,LITELLM_KEY
           script: |
             set -eu
             : "${SERVER_APP_DIR:?SERVER_APP_DIR secret is required}"
             : "${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME secret is required}"
             : "${DOCKERHUB_TOKEN:?DOCKERHUB_TOKEN secret is required}"
             : "${IMAGE_TAG:?GitHub commit tag is required}"
+            : "${LITELLM_KEY:?LITELLM_KEY secret is required}"
 
             cd "$SERVER_APP_DIR"
 
@@ -175,6 +177,9 @@ jobs:
                 build: null
                 environment:
                   AUTH_API_URL: http://100.97.236.10:8002
+                  OPENAI_API_URL: http://100.96.73.83:4000/v1
+                  OPENAI_DEFAULT_MODEL: local-coder
+                  OPENAI_API_KEY: ${LITELLM_KEY}
               frontend:
                 image: ${SCRAPPY_FRONTEND_IMAGE}
                 build: null
