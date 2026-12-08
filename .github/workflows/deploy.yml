@@ -173,6 +173,8 @@ jobs:
               backend:
                 image: ${SCRAPPY_BACKEND_IMAGE}
                 build: null
+                environment:
+                  AUTH_API_URL: http://100.97.236.10:8002
               frontend:
                 image: ${SCRAPPY_FRONTEND_IMAGE}
                 build: null
