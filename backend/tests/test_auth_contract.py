@@ -55,6 +55,7 @@ class AuthContractTests(unittest.IsolatedAsyncioTestCase):
             "id": "dc8805dd-a710-4bf2-8c11-75af04ea52ef",
             "username": "user@example.com",
             "is_admin": False,
+            "token": "session-token",
         }
         response.raise_for_status.return_value = None
 

@@ -73,7 +73,9 @@ async def get_user_from_token(token: str) -> AuthorizedUser | None:
     if not data or "id" not in data or "username" not in data:
         return None
     try:
-        auth_user = AuthServiceUser.model_validate(data)
+        auth_user = AuthServiceUser.model_validate(
+            {key: value for key, value in data.items() if key != "token"}
+        )
     except ValueError:
         return None
 
