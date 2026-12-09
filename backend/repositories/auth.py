@@ -8,6 +8,38 @@ from core.retry import build_http_retry
 
 
 @build_http_retry(attempts=2)
+async def login_user_with_profile(
+    username: str,
+    password: str,
+) -> tuple[str, AuthorizedUser]:
+    auth_endpoint: str = f"{settings.auth_api_url}/api/v1/auth/login"
+    response = await http_client.post(
+        auth_endpoint,
+        json={
+            "email": username,
+            "password": password,
+        },
+    )
+    response.raise_for_status()
+    data: dict[str, Any] = response.json()
+    token: str = data.get("token", "")
+
+    if token == "":
+        raise ValueError("Token not found in response data")
+
+    try:
+        auth_user = AuthServiceUser.model_validate({key: value for key, value in data.items() if key != "token"})
+    except ValueError as exc:
+        raise ValueError("Authentication service returned an invalid user") from exc
+
+    return token, AuthorizedUser(
+        id=auth_user.id,
+        username=auth_user.username,
+        is_admin=auth_user.is_admin,
+    )
+
+
+@build_http_retry(attempts=2)
 async def login_user(username: str, password: str) -> str:
     auth_endpoint: str = f"{settings.auth_api_url}/api/v1/auth/login"
     response = await http_client.post(

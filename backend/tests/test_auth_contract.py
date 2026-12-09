@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import UUID
 
-from repositories.auth import get_user_from_token, login_user
+from repositories.auth import get_user_from_token, login_user, login_user_with_profile
 
 
 class AuthContractTests(unittest.IsolatedAsyncioTestCase):
@@ -19,6 +19,31 @@ class AuthContractTests(unittest.IsolatedAsyncioTestCase):
             token = await login_user("user@example.com", "password")
 
         self.assertEqual(token, "session-token")
+        post.assert_awaited_once_with(
+            "http://auth-service:8000/api/v1/auth/login",
+            json={"email": "user@example.com", "password": "password"},
+        )
+
+    @patch("repositories.auth.settings.auth_api_url", "http://auth-service:8000")
+    async def test_login_returns_validated_profile_without_follow_up_lookup(self) -> None:
+        response = Mock()
+        response.json.return_value = {
+            "id": "dc8805dd-a710-4bf2-8c11-75af04ea52ef",
+            "username": "user@example.com",
+            "is_admin": False,
+            "token": "session-token",
+        }
+        response.raise_for_status.return_value = None
+
+        with patch(
+            "repositories.auth.http_client.post",
+            new=AsyncMock(return_value=response),
+        ) as post:
+            token, user = await login_user_with_profile("user@example.com", "password")
+
+        self.assertEqual(token, "session-token")
+        self.assertEqual(user.username, "user@example.com")
+        self.assertFalse(user.is_admin)
         post.assert_awaited_once_with(
             "http://auth-service:8000/api/v1/auth/login",
             json={"email": "user@example.com", "password": "password"},

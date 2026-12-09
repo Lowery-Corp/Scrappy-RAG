@@ -6,20 +6,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from repositories.filestore import create_user_bucketstore
 from schemas.user import UserLogin, LoginResponse
-from repositories.auth import login_user, get_user_from_token
+from repositories.auth import login_user_with_profile
 from core.errors import ResourceProvisioningError
 
 logger = logging.getLogger(__name__)
 
 
 async def login(user_login: UserLogin) -> dict[str, str | LoginResponse]:
-    user_token: str = await login_user(user_login.username, user_login.password)
+    user_token, authorized_user = await login_user_with_profile(
+        user_login.username,
+        user_login.password,
+    )
     if not user_token:
         raise ValueError("Authentication service returned an empty token")
-
-    authorized_user = await get_user_from_token(user_token)
-    if authorized_user is None:
-        raise ValueError("Authentication service returned no user")
 
     permissions = ["read:admin"] if authorized_user.is_admin else []
     user_response = LoginResponse(
