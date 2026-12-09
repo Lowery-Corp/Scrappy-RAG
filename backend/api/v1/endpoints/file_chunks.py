@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 
-from auth.dependencies import require_admin_user
+from auth.dependencies import get_current_user, require_admin_user
 from cache.app_cache import ADMIN_CACHE_TTL_SECONDS, CACHE_PREFIX, app_cache
 from db.dependencies import get_session
 from repositories.file_chunk import (
@@ -13,15 +13,22 @@ from repositories.file_chunk import (
     update_file_chunk,
 )
 from schemas.file_chunk import FileChunkCreate, FileChunkRead, FileChunkUpdate
+from schemas.user import AuthorizedUser
+from repositories.user_file import get_user_files
 
 router = APIRouter(tags=["file_chunks"])
 
 
-@router.post("", response_model=FileChunkRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin_user)])
+@router.post("", response_model=FileChunkRead, status_code=status.HTTP_201_CREATED)
 async def create_file_chunk_route(
     file_chunk: FileChunkCreate,
+    current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> FileChunkRead:
+
+    owned_files = await get_user_files(file_id=file_chunk.file_id, user_id=current_user.id, session=session)
+    if not owned_files:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
 
     created_file_chunk = await create_file_chunk(
         file_chunk=file_chunk,

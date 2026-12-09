@@ -67,18 +67,20 @@ async def list_file_jobs_route(
     return file_jobs
 
 
-@router.get("/{job_id}", response_model=FileJobRead, dependencies=[Depends(require_admin_user)])
+@router.get("/{job_id}", response_model=FileJobRead)
 async def get_file_job_route(
     job_id: uuid.UUID,
+    current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> FileJobRead:
-    cache_key = f"{CACHE_PREFIX}:admin:file-job:{job_id}"
+    cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:file-job:{job_id}"
     cached_job = await app_cache.get_json(cache_key)
     if cached_job is not None:
         return FileJobRead.model_validate(cached_job)
 
     file_job = await get_file_job(
         job_id=job_id,
+        user_id=current_user.id,
         session=session,
     )
 
@@ -92,16 +94,18 @@ async def get_file_job_route(
     return file_job
 
 
-@router.patch("/{job_id}", response_model=FileJobRead, dependencies=[Depends(require_admin_user)])
+@router.patch("/{job_id}", response_model=FileJobRead)
 async def update_file_job_route(
     job_id: uuid.UUID,
     file_job_update: FileJobUpdate,
+    current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> FileJobRead:
 
     updated_file_job = await update_file_job(
         job_id=job_id,
         file_job_update=file_job_update,
+        user_id=current_user.id,
         session=session,
     )
     if not updated_file_job:

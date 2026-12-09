@@ -7,6 +7,7 @@ from cache.app_cache import app_cache
 from core.ingestion_states import validate_file_job_transition
 from models.file_job import FileJob
 from models.user_file import UserFile
+from models.user_file import UserFile
 from schemas.file_job import FileJobCreate, FileJobUpdate, FileJobRead
 
 async def create_file_job(
@@ -68,10 +69,12 @@ async def list_file_jobs(
 async def get_file_job(
     job_id: uuid.UUID,
     session: AsyncSession,
+    user_id: uuid.UUID | None = None,
 ) -> FileJobRead | None:
-    file_job = await session.scalar(
-        select(FileJob).where(FileJob.job_id == job_id)
-    )
+    stmt = select(FileJob).where(FileJob.job_id == job_id)
+    if user_id is not None:
+        stmt = stmt.join(UserFile, UserFile.file_id == FileJob.file_id).where(UserFile.user_id == user_id)
+    file_job = await session.scalar(stmt)
 
     file_job_read = FileJobRead.model_validate(file_job) if file_job else None
     return file_job_read
@@ -81,10 +84,12 @@ async def update_file_job(
     job_id: uuid.UUID,
     file_job_update: FileJobUpdate,
     session: AsyncSession,
+    user_id: uuid.UUID | None = None,
 ) -> FileJob:
     existing_file_job = await get_file_job(
         job_id=job_id,
         session=session,
+        user_id=user_id,
     )
 
     if existing_file_job is None:
@@ -101,6 +106,7 @@ async def update_file_job(
     updated_file_job = await session.scalar(
         update(FileJob)
         .where(FileJob.job_id == job_id)
+        .where(FileJob.file_id == existing_file_job.file_id)
         .values(**update_values)
         .returning(FileJob)
     )

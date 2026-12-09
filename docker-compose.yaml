@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
       target: development
     ports:
-      - "5175:5173"
+      - "5176:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -78,7 +78,7 @@ services:
       - 6380:6379
     volumes:
       - db_redis_cache_scrappys_cache:/var/lib/redis
-    command: ["redis-server","--save","", "--appendonly","no"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
