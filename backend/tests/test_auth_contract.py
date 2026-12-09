@@ -6,6 +6,7 @@ from repositories.auth import get_user_from_token, login_user
 
 
 class AuthContractTests(unittest.IsolatedAsyncioTestCase):
+    @patch("repositories.auth.settings.auth_api_url", "http://auth-service:8000")
     async def test_login_uses_vaults_application_contract(self) -> None:
         response = Mock()
         response.json.return_value = {"token": "session-token"}
@@ -23,6 +24,34 @@ class AuthContractTests(unittest.IsolatedAsyncioTestCase):
             json={"email": "user@example.com", "password": "password"},
         )
 
+    async def test_current_user_sends_both_supported_token_headers(self) -> None:
+        response = Mock()
+        response.json.return_value = {
+            "id": "dc8805dd-a710-4bf2-8c11-75af04ea52ef",
+            "username": "user@example.com",
+            "is_admin": False,
+        }
+        response.raise_for_status.return_value = None
+
+        with patch(
+            "repositories.auth.settings.auth_api_url",
+            "http://auth-service:8000",
+        ), patch(
+            "repositories.auth.http_client.get",
+            new=AsyncMock(return_value=response),
+        ) as get:
+            user = await get_user_from_token("session-token")
+
+        self.assertIsNotNone(user)
+        get.assert_awaited_once_with(
+            "http://auth-service:8000/api/v1/auth/me",
+            headers={
+                "Authorization": "Bearer session-token",
+                "token": "session-token",
+            },
+        )
+
+    @patch("repositories.auth.settings.auth_api_url", "http://auth-service:8000")
     async def test_current_user_rejects_malformed_auth_response(self) -> None:
         response = Mock()
         response.json.return_value = {
@@ -59,7 +88,10 @@ class AuthContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(user.id, UUID("dc8805dd-a710-4bf2-8c11-75af04ea52ef"))
         get.assert_awaited_once_with(
             "http://auth-service:8000/api/v1/auth/me",
-            headers={"Authorization": "Bearer session-token"},
+            headers={
+                "Authorization": "Bearer session-token",
+                "token": "session-token",
+            },
         )
 
 
