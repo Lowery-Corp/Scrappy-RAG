@@ -48,6 +48,7 @@ async def test_document_ingestion_uses_async_worker_api(monkeypatch):
             "storage_key": "home/report.pdf",
             "user_id": str(user_id),
             "file_job_id": str(job_id),
+            "auth_token": "vault-token",
         },
     }
 

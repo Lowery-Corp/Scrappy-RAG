@@ -45,6 +45,7 @@ async def enqueue_file_ingestion_task(
             "storage_key": storage_key,
             "user_id": str(user_id),
             "file_job_id": str(file_job_id),
+            "auth_token": access_token,
         },
     }
     headers = {
