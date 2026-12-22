@@ -71,6 +71,8 @@ async def get_user_bucketstore(user_id: uuid.UUID, session: AsyncSession) -> Use
             raise StorageOperationError(f"Failed to create UserFileStore for user ID {user_id}")
 
         result = await session.execute(select(UserFileStore).where(UserFileStore.user_id == user_id))
+        if len(result.all()) == 0:
+            raise StorageOperationError(f"Failed to retrieve UserFileStore for user ID {user_id} after creation")
         user_filestore = result.scalar_one()
 
     return user_filestore
@@ -78,8 +80,6 @@ async def get_user_bucketstore(user_id: uuid.UUID, session: AsyncSession) -> Use
 
 async def sync_user_bucketstore(user_id: uuid.UUID, session: AsyncSession) -> dict[str, str | bool]:
     user_bucket_store = await get_user_bucketstore(user_id=user_id, session=session)
-    if user_bucket_store is None:
-        raise StorageOperationError(f"No UserFileStore found for user ID {user_id}")
 
     new_bucket_structure = await get_bucket_structure(bucket_name=f"user-{user_id}-bucket")
 
@@ -349,7 +349,7 @@ async def delete_folder_from_bucketstore(user_id: str, file_path: str, session: 
     await session.execute(stmt)
     await session.commit()
 
-    sync_user_bucketstore_status = await sync_user_bucketstore(user_id=user_id, session=session)
+    sync_user_bucketstore_status = await sync_user_bucketstore(user_id=uuid.UUID(user_id), session=session)
     if not sync_user_bucketstore_status.get("ok"):
         raise StorageOperationError("Failed to sync UserFileStore after folder deletion")
 

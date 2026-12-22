@@ -38,7 +38,7 @@ async def enqueue_file_ingestion_task(
     if not settings.offload_api_url:
         raise TaskQueueError("OFFLOAD_API_URL must be configured")
 
-    payload = {
+    payload: dict[str, Any] = {
         "task_type": FILE_INGESTION_TASK,
         "input": {
             "file_id": str(file_id),
