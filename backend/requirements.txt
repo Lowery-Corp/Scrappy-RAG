@@ -94,6 +94,7 @@ pymupdf4llm==2.3
 pymupdf_layout==2.3
 pyperclip==1.11.0
 pytest==9.2.0
+pytest-asyncio==1.5.0
 python-dateutil==4.0.0
 python-dotenv==1.2.4
 python-multipart==0.0.37
