@@ -18,8 +18,8 @@ jobs:
     env:
       DATABASE_URL: postgresql+asyncpg://ci:ci@localhost/ci
       REDIS_URL: redis://localhost:6379/0
-      AUTH_API_URL: http://localhost:8002
-      OFFLOAD_API_URL: http://localhost:8001
+      AUTH_API_URL: ${{ secrets.AUTH_API_URL }}
+      OFFLOAD_API_URL: ${{ secrets.OFFLOAD_API_URL }}
       MINIO_API_URL: localhost:9000
       MINIO_ROOT_USER: ci
       MINIO_ROOT_PASSWORD: ci
