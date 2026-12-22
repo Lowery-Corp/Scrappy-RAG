@@ -3,12 +3,25 @@ import uuid
 
 from pydantic import ValidationError
 
+from models.user_file import UserFile
 from repositories.minio import _normalize_path
 from repositories.user_conversation import _conversation_name_from_message
 from schemas.user_conversation import UserConversationUpdate
 
 
 class ContractTests(unittest.TestCase):
+    def test_user_file_storage_key_is_unique_per_user(self) -> None:
+        unique_constraints = {
+            constraint.name: tuple(column.name for column in constraint.columns)
+            for constraint in UserFile.__table__.constraints
+            if constraint.name
+        }
+        self.assertEqual(
+            unique_constraints["uq_user_file_user_id_storage_key"],
+            ("user_id", "storage_key"),
+        )
+        self.assertNotIn("user_file_storage_key_key", unique_constraints)
+
     def test_conversation_name_is_normalized_and_bounded(self) -> None:
         self.assertEqual(_conversation_name_from_message("  hello\n world "), "hello world")
         self.assertEqual(_conversation_name_from_message("   "), "New Conversation")

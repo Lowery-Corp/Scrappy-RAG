@@ -56,9 +56,11 @@ async def update_user_file(
     file_id: uuid.UUID,
     file_update: UserFileUpdate,
     session: AsyncSession,
+    user_id: uuid.UUID | None = None,
 ) -> UserFile | None:
     existing_user_file = await get_user_files(
         file_id=file_id,
+        user_id=user_id,
         session=session,
     )
     existing_user_file = existing_user_file[0] if existing_user_file else None

@@ -1,5 +1,5 @@
 import uuid
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictBool, StrictStr, field_validator
 
 class UserCreate(BaseModel):
     username: EmailStr
@@ -44,6 +44,14 @@ class LoginResponse(BaseModel):
     username: EmailStr
     is_admin: bool = False
     permissions: list[str] = Field(default_factory=list)
+
+class AuthServiceUser(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: uuid.UUID
+    username: StrictStr
+    is_admin: StrictBool = False
+
 
 class AuthorizedUser(BaseModel):
     id: uuid.UUID

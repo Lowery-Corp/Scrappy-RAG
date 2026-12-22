@@ -1,6 +1,6 @@
 # Scrappy
 
-Scrappy is a full-stack document workspace for uploading user files, tracking their processing state, and using ready documents as context in AI-assisted chat conversations. The app is currently under active development, but the main user-facing flows are in place: authenticated access, a file store, document chat, admin-oriented metadata endpoints, and an About landing page that explains the product and structure.
+Scrappy is a full-stack document workspace for uploading user files, tracking their four-state lifecycle, and using complete documents as context in AI-assisted chat conversations. The app is currently under active development, but the main user-facing flows are in place: authenticated access, a file store, document chat, admin-oriented metadata endpoints, and an About landing page that explains the product and structure.
 
 ## Current App Status
 
@@ -21,13 +21,13 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - File statuses render as colored badges:
   - `uploaded`: blue
   - `processing`: amber
-  - `ready`: green
-  - `error`: red
+  - `complete`: green
+  - `failed`: red
   - unknown statuses: gray
 
 ### Document Chat
 - Users can create and revisit document chat conversations.
-- The chat file sidebar only shows files with status `ready`.
+- The chat file sidebar only shows files with status `complete`.
 - The sidebar still filters selectable files to PDFs.
 - Conversations can retain selected file IDs as relevant context.
 - Streaming chat message support exists through the frontend conversation services and backend conversation endpoints.
@@ -38,7 +38,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - File uploads create `UserFile` metadata, sync the user bucket structure, create a file job, and enqueue ingestion work when the queue is available.
 - File jobs, chunks, conversations, messages, query logs, and retrieval logs are modeled in the backend.
 - Redis support is present for backend caching.
-- Celery/offload task publishing support exists for document ingestion workflows.
+- Document ingestion is submitted to the private Async Worker Service API.
 
 ## Architecture
 
@@ -57,7 +57,7 @@ The repository is split into two application services plus supporting infrastruc
 - File store interface with drag-and-drop upload.
 - File rows with status badges, file size, created date, and updated date.
 - Document chat interface with conversation history.
-- Chat file selector limited to ready PDF files.
+- Chat file selector limited to complete PDF files.
 - Responsive styling with Tailwind CSS and dark-mode classes.
 
 ### Backend (`backend`)
@@ -69,7 +69,7 @@ The repository is split into two application services plus supporting infrastruc
 - MinIO-compatible object storage integration.
 - External authentication service integration.
 - File metadata, file jobs, file chunks, and conversation APIs.
-- Background/offload queue publishing support for document ingestion.
+- Private Async Worker API integration for document ingestion.
 - Health check endpoints.
 
 ## Tech Stack
@@ -98,7 +98,7 @@ The repository is split into two application services plus supporting infrastruc
 - PostgreSQL 17 with pgvector image
 - Redis
 - External auth API when configured
-- External/offload services when configured
+- Private Async Worker Service when configured
 - MinIO-compatible object storage when configured
 
 ## Getting Started
@@ -286,7 +286,6 @@ scrappy/
 │   ├── models/             # SQLAlchemy models
 │   ├── repositories/       # Data access and external integrations
 │   ├── schemas/            # Pydantic request/response schemas
-│   ├── offload_tasks/      # Celery app/task queue configuration
 │   └── alembic/            # Database migrations
 └── docker-compose.yaml     # Local frontend, backend, Postgres, and Redis stack
 ```
@@ -295,7 +294,7 @@ scrappy/
 
 - The app is still under active development.
 - MinIO-compatible object storage is required by the file store, but a MinIO container is not currently defined in `docker-compose.yaml`.
-- External auth and offload APIs must be configured for the full production-like workflow.
+- External auth and the private Async Worker API must be configured for the full production-like workflow.
 - File metadata identifier naming should be cleaned up so UUID and integer-ID routes are explicit.
 - Folder creation and rename behavior in the UI is still mostly client-side and may need backend persistence work.
 
