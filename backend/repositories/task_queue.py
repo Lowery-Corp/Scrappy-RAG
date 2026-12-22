@@ -50,11 +50,17 @@ def enqueue_task(
 
 async def enqueue_file_ingestion_task(
     *,
-    file_job_ids: list[uuid.UUID],
+    file_id: uuid.UUID,
+    storage_key: str,
+    user_id: uuid.UUID,
+    file_job_id: uuid.UUID,
     queue_name: str = DEFAULT_FILE_INGESTION_QUEUE,
 ) -> QueuedTask:
-    payload: dict[str, list[uuid.UUID]] = {
-        "file_job_ids": file_job_ids,
+    payload: dict[str, str] = {
+        "file_id": str(file_id),
+        "storage_key": storage_key,
+        "user_id": str(user_id),
+        "file_job_id": str(file_job_id),
     }
 
     new_task = enqueue_task(
