@@ -10,7 +10,7 @@ from models.user_filestore import UserFileStore
 from models.user_file import UserFile
 from cache.app_cache import app_cache
 from schemas.file_job import FileJobCreate, FileJobUpdate
-from schemas.user_file import UserFileCreate
+from schemas.user_file import UserFileCreate, normalize_visible_file_status
 from repositories.minio import (
     create_bucket,
     create_folder_in_minio,
@@ -164,7 +164,8 @@ async def add_file_to_bucketstore(
     user_id: uuid.UUID,
     file_path: str,
     file: UploadFile,
-    session: AsyncSession
+    session: AsyncSession,
+    access_token: str,
 ) -> dict[str, str | bool]:
     user_bucketstore = await get_user_bucketstore(user_id=user_id, session=session)
     bucket_name = user_bucketstore.bucket_name
@@ -244,9 +245,10 @@ async def add_file_to_bucketstore(
         try:
             queued_task = await enqueue_file_ingestion_task(
                 file_id=new_user_file.file_id,
-                storage_key=new_user_file.storage_key,
-                user_id=new_user_file.user_id,
+                storage_key=storage_key,
+                user_id=user_id,
                 file_job_id=new_file_job.job_id,
+                access_token=access_token,
             )
         except TaskQueueError as exc:
             await update_file_job(
@@ -269,8 +271,7 @@ async def add_file_to_bucketstore(
                 status="queued",
                 queued_at=queued_at,
                 queue_name=queued_task.queue_name,
-                started_at=queued_at,
-                worker_id=queued_task.celery_task_id,
+                worker_id=queued_task.task_id,
             ),
             session=session,
         )
@@ -302,7 +303,7 @@ async def get_user_bucketstore_structure(user_id: uuid.UUID, session: AsyncSessi
             "updated_at": user_file.updated_at.isoformat(),
             "uploaded_at": user_file.uploaded_at.isoformat(),
             "file_size_bytes": user_file.file_size_bytes,
-            "status": user_file.status,
+            "status": normalize_visible_file_status(user_file.status),
         }
         for user_file in user_files
     }

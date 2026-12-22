@@ -17,6 +17,11 @@ class UserFile(Base):
         UniqueConstraint(
             "user_id",
             "storage_key",
+            name="uq_user_file_user_id_storage_key",
+        ),
+        UniqueConstraint(
+            "user_id",
+            "storage_key",
             "status",
             name="uq_user_file_user_id_storage_key_status",
         ),        {"schema": "app"},
@@ -37,7 +42,7 @@ class UserFile(Base):
     )
 
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    storage_key: Mapped[str] = mapped_column(String(512), nullable=False, unique=True)
+    storage_key: Mapped[str] = mapped_column(String(512), nullable=False)
     mime_type: Mapped[str | None] = mapped_column(String(255), nullable=True)
     file_size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     checksum_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)

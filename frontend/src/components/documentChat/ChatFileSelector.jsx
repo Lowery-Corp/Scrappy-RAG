@@ -32,9 +32,9 @@ export default function ChatFileSelector({
     [getFileName],
   );
 
-  const onlyReadyFiles = useCallback((files) => {
+  const onlyCompleteFiles = useCallback((files) => {
     return files.filter(
-      (file) => String(file.status || "").toLowerCase() === "ready",
+      (file) => String(file.status || "").toLowerCase() === "complete",
     );
   }, []);
 
@@ -51,8 +51,8 @@ export default function ChatFileSelector({
   }, []);
 
   const selectedFiles = useMemo(() => {
-    const readyUserFiles = onlyReadyFiles(userFiles);
-    const parsedSelectedFiles = readyUserFiles.filter((file) =>
+    const completeUserFiles = onlyCompleteFiles(userFiles);
+    const parsedSelectedFiles = completeUserFiles.filter((file) =>
       selectedFileIds.includes(file.file_id),
     );
 
@@ -64,11 +64,11 @@ export default function ChatFileSelector({
     const filteredPdfFiles = removeNonePdfFiles(selectedFilesWithNames);
 
     return sortFilesByName(filteredPdfFiles);
-  }, [getFileName, onlyReadyFiles, removeNonePdfFiles, selectedFileIds, sortFilesByName, userFiles]);
+  }, [getFileName, onlyCompleteFiles, removeNonePdfFiles, selectedFileIds, sortFilesByName, userFiles]);
 
   const files = useMemo(() => {
-    const readyUserFiles = onlyReadyFiles(userFiles);
-    const notSelectedFiles = readyUserFiles.filter(
+    const completeUserFiles = onlyCompleteFiles(userFiles);
+    const notSelectedFiles = completeUserFiles.filter(
       (file) => !selectedFileIds.includes(file.file_id),
     );
 
@@ -80,7 +80,7 @@ export default function ChatFileSelector({
     const filteredPdfFiles = removeNonePdfFiles(filesWithNames);
 
     return sortFilesByName(filteredPdfFiles);
-  }, [getFileName, onlyReadyFiles, removeNonePdfFiles, selectedFileIds, sortFilesByName, userFiles]);
+  }, [getFileName, onlyCompleteFiles, removeNonePdfFiles, selectedFileIds, sortFilesByName, userFiles]);
 
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
 

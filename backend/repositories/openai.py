@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 import json
+import uuid
 from typing import Any
 
 from httpx import HTTPError, HTTPStatusError
@@ -68,7 +69,7 @@ async def create_openai_conversation(
     if items is not None:
         body["items"] = items
 
-    return await _request_json("POST", "/v1/conversations", json=body)
+    return {"id": f"local-{uuid.uuid4()}"}
 
 
 async def retrieve_openai_conversation(openai_conversation_id: str) -> dict[str, Any]:
@@ -145,31 +146,19 @@ async def delete_openai_conversation_item(
     )
 
 
-async def create_openai_response(
-    *,
-    input: str | list[dict[str, Any]],
-    model: str | None = None,
-    conversation: str | dict[str, Any] | None = None,
-    instructions: str | None = None,
-    metadata: dict[str, Any] | None = None,
-    stream: bool = False,
-    **extra_body: Any,
-) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "model": model or settings.openai_default_model,
-        "input": input,
-        **extra_body,
-    }
-    if conversation is not None:
-        body["conversation"] = conversation
+async def create_openai_response(*, input: str | list[dict[str, Any]], model: str | None = None, conversation: str | dict[str, Any] | None = None, instructions: str | None = None, metadata: dict[str, Any] | None = None, stream: bool = False, **extra_body: Any) -> dict[str, Any]:
+    messages: list[dict[str, str]] = []
     if instructions is not None:
-        body["instructions"] = instructions
-    if metadata is not None:
-        body["metadata"] = metadata
-    if stream is True:
-        body["stream"] = True
-
-    return await _request_json("POST", "/v1/responses", json=body)
+        messages.append({"role": "system", "content": instructions})
+    messages.extend([{"role": "user", "content": input}] if isinstance(input, str) else input)
+    response = await _request_json("POST", "/chat/completions", json={"model": model or settings.openai_default_model, "messages": messages, **extra_body})
+    text = ""
+    choices = response.get("choices")
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        message = choices[0].get("message")
+        if isinstance(message, dict) and isinstance(message.get("content"), str):
+            text = message["content"]
+    return {"id": response.get("id", f"local-response-{uuid.uuid4()}"), "output_text": text}
 
 
 async def retrieve_openai_response(response_id: str) -> dict[str, Any]:
@@ -184,41 +173,15 @@ async def delete_openai_response(response_id: str) -> dict[str, Any]:
     return await _request_json("DELETE", f"/v1/responses/{response_id}")
 
 
-async def stream_openai_response(
-    *,
-    input: str | list[dict[str, Any]],
-    model: str | None = None,
-    conversation: str | dict[str, Any] | None = None,
-    instructions: str | None = None,
-    metadata: dict[str, Any] | None = None,
-    **extra_body: Any,
-) -> AsyncIterator[str]:
-    body: dict[str, Any] = {
-        "model": model or settings.openai_default_model,
-        "input": input,
-        "stream": True,
-        **extra_body,
-    }
-    if conversation is not None:
-        body["conversation"] = conversation
+async def stream_openai_response(*, input: str | list[dict[str, Any]], model: str | None = None, conversation: str | dict[str, Any] | None = None, instructions: str | None = None, metadata: dict[str, Any] | None = None, **extra_body: Any) -> AsyncIterator[str]:
+    messages: list[dict[str, str]] = []
     if instructions is not None:
-        body["instructions"] = instructions
-    if metadata is not None:
-        body["metadata"] = metadata
-
+        messages.append({"role": "system", "content": instructions})
+    messages.extend([{"role": "user", "content": input}] if isinstance(input, str) else input)
+    body = {"model": model or settings.openai_default_model, "messages": messages, "stream": True, **extra_body}
     try:
-        async with http_client.stream(
-            "POST",
-            _url("/v1/responses"),
-            headers=_headers(),
-            json=body,
-        ) as response:
-            try:
-                response.raise_for_status()
-            except HTTPStatusError as exc:
-                error_body = await response.aread()
-                raise OpenAIRepositoryError(error_body.decode()) from exc
-
+        async with http_client.stream("POST", _url("/chat/completions"), headers=_headers(), json=body) as response:
+            response.raise_for_status()
             async for line in response.aiter_lines():
                 if line:
                     yield line
@@ -263,6 +226,12 @@ async def stream_openai_response_text(
             continue
 
         event_type = event.get("type")
+        choices = event.get("choices")
+        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+            delta = choices[0].get("delta")
+            if isinstance(delta, dict) and isinstance(delta.get("content"), str):
+                yield OpenAIStreamEvent(event_type="delta", text=delta["content"])
+            continue
         if event_type == "response.output_text.delta":
             delta = event.get("delta")
             if isinstance(delta, str):
@@ -313,12 +282,13 @@ def get_response_output_text(response: dict[str, Any]) -> str:
 async def create_llm_embedding(text: str) -> list[float]:
     response = await _request_json(
         "POST",
-        "/v1/embeddings",
+        "/embeddings",
         json={
-            "model": "text-embedding-3-small",
+            "model": "local-embeddings",
             "input": text,
             "encoding_format": "float",
         },
     )
 
-    return response.get("data", [{}])[0].get("embedding", [])
+    embedding = response.get("data", [{}])[0].get("embedding", [])
+    return embedding + [0.0] * (1536 - len(embedding)) if len(embedding) < 1536 else embedding[:1536]
