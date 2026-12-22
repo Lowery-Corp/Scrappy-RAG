@@ -13,7 +13,10 @@ def test_user_login_does_not_use_internal_auth_mode():
         with patch("repositories.auth.http_client.post", new=AsyncMock(return_value=response)) as post:
             token = await login_user("user@example.com", "password")
         assert token == "session-token"
-        post.assert_awaited_once_with("http://100.79.167.31:8002/api/v1/auth/login", json={"email": "user@example.com", "password": "password"})
+        post.assert_awaited_once_with(
+            "http://100.79.167.31:8002/api/v1/auth/login",
+            json={"email": "user@example.com", "password": "password"}
+        )
 
     asyncio.run(run())
 
