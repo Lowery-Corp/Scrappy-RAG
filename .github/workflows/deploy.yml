@@ -13,7 +13,72 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+asyncpg://ci:ci@localhost/ci
+      REDIS_URL: redis://localhost:6379/0
+      AUTH_API_URL: http://localhost:8002
+      OFFLOAD_API_URL: http://localhost:8001
+      MINIO_API_URL: localhost:9000
+      MINIO_ROOT_USER: ci
+      MINIO_ROOT_PASSWORD: ci
+      MINIO_SECURE: "false"
+      INTERNAL_API_USERNAME: ci
+      INTERNAL_API_PASSWORD: ci
+      COOKIE_KEY: ci_test_cookie
+      COOKIE_SECURE: "false"
+      SCRAPPYS_API_KEY: ci-test-key
+      ALLOWED_ORIGINS: '["http://localhost:5175"]'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements.txt
+          python -m pip install --disable-pip-version-check pytest-asyncio
+
+      - name: Run backend tests
+        working-directory: backend
+        run: python -m pytest tests -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Run frontend lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build frontend bundle
+        working-directory: frontend
+        run: npm run build
+
   build-images:
+    needs: validate
     runs-on: ubuntu-latest
     environment: build and deploy
 
