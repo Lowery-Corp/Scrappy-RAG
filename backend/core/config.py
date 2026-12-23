@@ -5,23 +5,26 @@ class Settings(BaseSettings):
     redis_url: str
     auth_api_url: str
     offload_api_url: str
+
     minio_api_url: str
     minio_root_user: str
     minio_root_password: str
     minio_secure: bool
-    internal_api_username: str
-    internal_api_password: str
+
     cookie_key: str
     cookie_secure: bool = True
-    scrappys_api_key: str
-    max_upload_size_bytes: int = 50 * 1024 * 1024
-    allowed_origins: list[str]
 
-    internal_cookie: str | None = None
-    openai_api_key: str | None = None
-    openai_api_url: str = "https://api.openai.com"
+    openai_api_key: str
+    openai_api_url: str
     openai_default_model: str = "gpt-5.5"
 
+    allowed_origins: list[str]
+    max_upload_size_bytes: int = 50 * 1024 * 1024
+
+    lite_llm_base_url: str
+    lite_llm_api_key: str
+    lite_llm_embedding_model: str
+    lite_llm_chat_model: str
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

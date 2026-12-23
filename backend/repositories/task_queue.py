@@ -55,6 +55,10 @@ async def enqueue_file_ingestion_task(
     endpoint = f"{settings.offload_api_url.rstrip('/')}/api/v1/tasks"
 
     try:
+        print(f"Submitting document ingestion task to Async Worker Service at {endpoint}")
+        print(f"Headers: {headers}")
+        print(f"Access Token: {access_token}")
+        print(f"payload: {payload}")
         response = await http_client.post(endpoint, json=payload, headers=headers)
         response.raise_for_status()
         data: dict[str, Any] = response.json()
