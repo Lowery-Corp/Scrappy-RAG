@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-export const uploadFile = async (file, file_path, onUploadProgress) => {
+export const uploadFile = async (file, file_path, onUploadProgress, embeddingModel) => {
   try {
     const formData = new FormData();
     formData.append("file", file);
@@ -12,6 +12,7 @@ export const uploadFile = async (file, file_path, onUploadProgress) => {
       onUploadProgress,
       params: {
         file_path,
+        embedding_model: embeddingModel || undefined,
       },
     });
 

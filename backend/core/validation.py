@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from math import isfinite
 
 
 def validate_nonnegative_integer(value: int, field_name: str) -> int:
@@ -9,8 +10,9 @@ def validate_nonnegative_integer(value: int, field_name: str) -> int:
 
 def validate_vector_dimensions(
     value: Sequence[float],
-    dimensions: int = 1536,
 ) -> list[float]:
-    if len(value) != dimensions:
-        raise ValueError(f"embedding must contain exactly {dimensions} dimensions")
+    if not 1 <= len(value) <= 16000:
+        raise ValueError("embedding must contain between 1 and 16000 dimensions")
+    if any(not isfinite(component) for component in value):
+        raise ValueError("embedding components must be finite numbers")
     return list(value)

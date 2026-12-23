@@ -9,6 +9,7 @@ from api.v1.endpoints import (
     user_files,
     user_conversations,
     data_files,
+    models,
 )
 
 api_router = APIRouter()
@@ -17,6 +18,7 @@ api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(blob.router, prefix="/blob", tags=["blob"])
 api_router.include_router(user_files.router, prefix="/file", tags=["user_files"])
 api_router.include_router(user_conversations.router, prefix="/conversations", tags=["user_conversations"])
+api_router.include_router(models.router, prefix="/models", tags=["models"])
 
 # data endpoints
 api_router.include_router(health.router, prefix="/health", tags=["health"])

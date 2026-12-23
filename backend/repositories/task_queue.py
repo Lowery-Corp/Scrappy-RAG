@@ -32,6 +32,7 @@ async def enqueue_file_ingestion_task(
     user_id: uuid.UUID,
     file_job_id: uuid.UUID,
     access_token: str,
+    embedding_model: str | None = None,
 ) -> QueuedTask:
     if not access_token:
         raise TaskQueueError("An authenticated Vaults token is required")
@@ -46,6 +47,7 @@ async def enqueue_file_ingestion_task(
             "user_id": str(user_id),
             "file_job_id": str(file_job_id),
             "auth_token": access_token,
+            "embedding_model": embedding_model or settings.lite_llm_embedding_model,
         },
     }
     headers = {
@@ -55,10 +57,6 @@ async def enqueue_file_ingestion_task(
     endpoint = f"{settings.offload_api_url.rstrip('/')}/api/v1/tasks"
 
     try:
-        print(f"Submitting document ingestion task to Async Worker Service at {endpoint}")
-        print(f"Headers: {headers}")
-        print(f"Access Token: {access_token}")
-        print(f"payload: {payload}")
         response = await http_client.post(endpoint, json=payload, headers=headers)
         response.raise_for_status()
         data: dict[str, Any] = response.json()

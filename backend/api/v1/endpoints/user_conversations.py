@@ -11,6 +11,7 @@ from auth.dependencies import get_current_user
 from cache.app_cache import CACHE_PREFIX, USER_CACHE_TTL_SECONDS, app_cache
 from db.dependencies import get_session
 from repositories.openai import OpenAIRepositoryError
+from core.models import select_chat_model, select_embedding_model
 from core.errors import OwnershipError
 from repositories.user_conversation import (
     create_conversation_message,
@@ -49,6 +50,8 @@ async def _stream_llm_response_events(
     conversation_id: uuid.UUID,
     message_text: str,
     session: AsyncSession,
+    chat_model: str,
+    embedding_model: str,
 ) -> AsyncIterator[str]:
     response_parts: list[str] = []
     response_id: str | None = None
@@ -59,6 +62,8 @@ async def _stream_llm_response_events(
             conversation_id=conversation_id,
             message_text=message_text,
             session=session,
+            chat_model=chat_model,
+            embedding_model=embedding_model,
         ):
             if event.event_type == "delta":
                 response_parts.append(event.text)
@@ -100,6 +105,9 @@ async def create_user_conversation_route(
     session: AsyncSession = Depends(get_session),
 ) -> UserConversationRead:
 
+    chat_model = select_chat_model(user_conversation.chat_model)
+    embedding_model = select_embedding_model(user_conversation.embedding_model)
+
     try:
         created_user_conversation = await create_user_conversation(
             user_id=current_user.id,
@@ -122,6 +130,8 @@ async def create_user_conversation_route(
             conversation_id=created_user_conversation.conversation_id,
             message_text=user_conversation.user_message.message_text,
             session=session,
+            chat_model=chat_model,
+            embedding_model=embedding_model,
         )
     except OpenAIRepositoryError as exc:
         raise HTTPException(
@@ -141,6 +151,8 @@ async def create_user_conversation_stream_route(
     current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
+    chat_model = select_chat_model(user_conversation.chat_model)
+    embedding_model = select_embedding_model(user_conversation.embedding_model)
     user_id = current_user.id
     try:
         created_user_conversation = await create_user_conversation(
@@ -169,6 +181,8 @@ async def create_user_conversation_stream_route(
             conversation_id=created_user_conversation.conversation_id,
             message_text=user_conversation.user_message.message_text,
             session=session,
+            chat_model=chat_model,
+            embedding_model=embedding_model,
         ):
             yield event
 
@@ -295,6 +309,9 @@ async def create_conversation_message_route(
     session: AsyncSession = Depends(get_session),
 ) -> ConversationMessageRead:
 
+    chat_model = select_chat_model(conversation_message.chat_model)
+    embedding_model = select_embedding_model(conversation_message.embedding_model)
+
     created_conversation_message = await create_conversation_message(
         user_id=current_user.id,
         conversation_id=conversation_id,
@@ -314,6 +331,8 @@ async def create_conversation_message_route(
             conversation_id=conversation_id,
             message_text=created_conversation_message.message_text,
             session=session,
+            chat_model=chat_model,
+            embedding_model=embedding_model,
         )
     except OpenAIRepositoryError as exc:
         raise HTTPException(
@@ -340,6 +359,8 @@ async def create_conversation_message_stream_route(
     current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
+    chat_model = select_chat_model(conversation_message.chat_model)
+    embedding_model = select_embedding_model(conversation_message.embedding_model)
     user_id = current_user.id
     created_conversation_message = await create_conversation_message(
         user_id=user_id,
@@ -365,6 +386,8 @@ async def create_conversation_message_stream_route(
             conversation_id=conversation_id,
             message_text=created_conversation_message.message_text,
             session=session,
+            chat_model=chat_model,
+            embedding_model=embedding_model,
         ):
             yield event
 

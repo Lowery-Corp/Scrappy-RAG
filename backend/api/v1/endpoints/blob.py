@@ -4,6 +4,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from schemas.user import AuthorizedUser
 from core.config import settings
+from core.models import select_embedding_model
 
 from auth.dependencies import get_current_user
 from cache.app_cache import CACHE_PREFIX, USER_CACHE_TTL_SECONDS, app_cache
@@ -87,10 +88,13 @@ async def rename_path(
 async def upload_file(
     file_path: str,
     request: Request,
+    embedding_model: str | None = None,
     file: UploadFile = File(...),
     current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
+
+    selected_embedding_model = select_embedding_model(embedding_model)
 
     if not file.filename:
         raise HTTPException(
@@ -104,6 +108,7 @@ async def upload_file(
         file=file,
         session=session,
         access_token=request.cookies.get(settings.cookie_key, ""),
+        embedding_model=selected_embedding_model,
     )
     if not insert_status.get("ok"):
         raise HTTPException(

@@ -166,6 +166,7 @@ async def add_file_to_bucketstore(
     file: UploadFile,
     session: AsyncSession,
     access_token: str,
+    embedding_model: str | None = None,
 ) -> dict[str, str | bool]:
     user_bucketstore = await get_user_bucketstore(user_id=user_id, session=session)
     bucket_name = user_bucketstore.bucket_name
@@ -221,6 +222,7 @@ async def add_file_to_bucketstore(
             mime_type=mime_type,
             file_size_bytes=file.size,
             status="uploaded",
+            embedding_model=embedding_model or settings.lite_llm_embedding_model,
             uploaded_at=datetime.now(timezone.utc),
         )
 
@@ -249,6 +251,7 @@ async def add_file_to_bucketstore(
                 user_id=user_id,
                 file_job_id=new_file_job.job_id,
                 access_token=access_token,
+                embedding_model=embedding_model,
             )
         except TaskQueueError as exc:
             await update_file_job(
@@ -304,6 +307,7 @@ async def get_user_bucketstore_structure(user_id: uuid.UUID, session: AsyncSessi
             "uploaded_at": user_file.uploaded_at.isoformat(),
             "file_size_bytes": user_file.file_size_bytes,
             "status": normalize_visible_file_status(user_file.status),
+            "embedding_model": user_file.embedding_model,
         }
         for user_file in user_files
     }

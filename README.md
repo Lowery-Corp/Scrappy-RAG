@@ -28,6 +28,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 ### Document Chat
 - Users can create and revisit document chat conversations.
 - The chat file sidebar only shows files with status `complete`.
+- Each chat message searches completed chunks from selected files. When no file is selected, it searches the user's completed files that match the chosen embedding model. The retrieved excerpts and the user's message are sent to the configured LiteLLM chat model.
 - The sidebar still filters selectable files to PDFs.
 - Conversations can retain selected file IDs as relevant context.
 - Streaming chat message support exists through the frontend conversation services and backend conversation endpoints.
@@ -39,6 +40,10 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - File jobs, chunks, conversations, messages, query logs, and retrieval logs are modeled in the backend.
 - Redis support is present for backend caching.
 - Document ingestion is submitted to the private Async Worker Service API.
+- Chat offers a LiteLLM chat model selector and an embedding model selector. The file store offers an embedding model selector for new uploads. Selections are saved in the browser.
+- The model selectors load IDs from the configured LiteLLM proxy's `/v1/models` endpoint using `LITE_LLM_API_KEY`. Only models visible to that key are offered. `LITE_LLM_CHAT_MODEL` and `LITE_LLM_EMBEDDING_MODEL` set the defaults.
+- Configure `LITE_LLM_BASE_URL` (including `/v1`), `LITE_LLM_API_KEY`, `LITE_LLM_CHAT_MODEL`, and `LITE_LLM_EMBEDDING_MODEL` in the backend environment. The backend sends chat and query embedding requests to that LiteLLM endpoint. `LITE_LLM_CHAT_TIMEOUT_SECONDS` controls how long it waits for local chat generation.
+- The upload task includes `embedding_model` in its `input` for the private Async Worker Service. That worker must use this field when embedding chunks; it is a separate service. Apply the latest Alembic migrations to record the selected model and store its full vector dimensions. To search a file, choose the same embedding model used at upload. Older files have no recorded model and may need reingestion when changing embedding models.
 
 ## Architecture
 

@@ -33,6 +33,7 @@ async def test_document_ingestion_uses_async_worker_api(monkeypatch):
         user_id=user_id,
         file_job_id=job_id,
         access_token="vault-token",
+        embedding_model="qwen3-embedding-0.6b",
     )
 
     assert queued.task_id == "async-task-123"
@@ -49,6 +50,7 @@ async def test_document_ingestion_uses_async_worker_api(monkeypatch):
             "user_id": str(user_id),
             "file_job_id": str(job_id),
             "auth_token": "vault-token",
+            "embedding_model": "qwen3-embedding-0.6b",
         },
     }
 

@@ -1,7 +1,6 @@
 import uuid
 import logging
 from pathlib import Path
-import json as JSON
 from typing import Mapping, Any
 
 LLM_INSTRUCTIONS_PATH = (Path(__file__).parent.parent / 'llm_instructions/docs_chat.md').read_text(encoding='utf-8')
@@ -14,6 +13,7 @@ from models.conversation_message import ConversationMessage
 from models.user_conversation import UserConversation
 from models.user_file import UserFile
 from repositories.openai import (
+    OpenAIRepositoryError,
     OpenAIStreamEvent,
     create_openai_conversation,
     create_openai_response,
@@ -35,10 +35,11 @@ from schemas.user_conversation import (
     UserConversationUpdate,
 )
 from core.errors import OwnershipError, ScrappyError
+from core.models import canonical_embedding_model
 
 logger = logging.getLogger(__name__)
 
-CHUNKS_PER_RELEVANT_FILE = 5
+MAX_RETRIEVED_CHUNKS = 8
 
 
 def _conversation_name_from_message(message_text: str) -> str:
@@ -405,40 +406,47 @@ async def _build_relevant_file_instructions(
     relevant_file_ids: list[uuid.UUID] | None,
     message_text: str,
     session: AsyncSession,
+    embedding_model: str,
 ) -> str:
-    relevant_file_chunks_by_file: list[str] = []
-    if relevant_file_ids:
-        embedding = await create_llm_embedding(message_text)
-        for relevant_file_id in relevant_file_ids:
-            user_file = await session.scalar(
-                select(UserFile).where(
-                    UserFile.user_id == user_id,
-                    UserFile.file_id == relevant_file_id,
-                    UserFile.status != "deleted",
-                )
-            )
-            file_label = (
-                f"{user_file.original_filename} ({relevant_file_id})"
-                if user_file is not None
-                else str(relevant_file_id)
-            )
-            file_chunks = await list_file_chunks(
-                session=session,
-                embedding=embedding,
-                limit=CHUNKS_PER_RELEVANT_FILE,
-                file_id=relevant_file_id,
-            )
-            relevant_file_chunks_by_file.append(
-                f"Data from file {file_label}:\n"
-                + "\n\n".join(chunk.chunk_text for chunk in file_chunks)
-            )
-
-    return JSON.dumps(
-        {
-            "instructions": LLM_INSTRUCTIONS_PATH,
-            "relevant_file_chunks": relevant_file_chunks_by_file,
-        }
+    files_query = select(UserFile).where(
+        UserFile.user_id == user_id,
+        UserFile.status.in_(("complete", "succeeded", "ready", "chunked")),
     )
+    if relevant_file_ids:
+        files_query = files_query.where(UserFile.file_id.in_(relevant_file_ids))
+    user_files = list(await session.scalars(files_query))
+
+    if relevant_file_ids:
+        for user_file in user_files:
+            if user_file.embedding_model and canonical_embedding_model(user_file.embedding_model) != embedding_model:
+                raise OpenAIRepositoryError(
+                    f"{user_file.original_filename} was indexed with {user_file.embedding_model}. "
+                    "Select that embedding model to search this file."
+                )
+    else:
+        user_files = [
+            user_file for user_file in user_files
+            if not user_file.embedding_model or canonical_embedding_model(user_file.embedding_model) == embedding_model
+        ]
+
+    excerpts: list[str] = []
+    if user_files:
+        embedding = await create_llm_embedding(message_text, model=embedding_model)
+        chunks = await list_file_chunks(
+            session=session,
+            file_ids=[user_file.file_id for user_file in user_files],
+            embedding_status="complete",
+            embedding=embedding,
+            limit=MAX_RETRIEVED_CHUNKS,
+        )
+        file_names = {user_file.file_id: user_file.original_filename for user_file in user_files}
+        excerpts = [
+            f"File: {file_names[chunk.file_id]}, chunk {chunk.chunk_index}\n{chunk.chunk_text}"
+            for chunk in chunks
+        ]
+
+    context = "\n\n".join(excerpts) if excerpts else "No document excerpts were retrieved."
+    return f"{LLM_INSTRUCTIONS_PATH}\n\nRetrieved document excerpts:\n{context}"
 
 
 async def create_openai_response_conversation_message(
@@ -446,6 +454,8 @@ async def create_openai_response_conversation_message(
     conversation_id: uuid.UUID,
     message_text: str,
     session: AsyncSession,
+    chat_model: str,
+    embedding_model: str,
 ) -> ConversationMessageRead | None:
     conversation_state = await get_or_create_openai_conversation_id(
         user_id=user_id,
@@ -461,9 +471,11 @@ async def create_openai_response_conversation_message(
         relevant_file_ids=conversation_state.get("relevant_file_ids"),
         message_text=message_text,
         session=session,
+        embedding_model=embedding_model,
     )
     openai_response = await create_openai_response(
         input=message_text,
+        model=chat_model,
         conversation=openai_conversation_id,
         instructions=instructions,
         metadata={
@@ -491,6 +503,8 @@ async def stream_openai_response_conversation_text(
     conversation_id: uuid.UUID,
     message_text: str,
     session: AsyncSession,
+    chat_model: str,
+    embedding_model: str,
 ):
     conversation_state = await get_or_create_openai_conversation_id(
         user_id=user_id,
@@ -509,10 +523,12 @@ async def stream_openai_response_conversation_text(
         relevant_file_ids=relevant_file_ids,
         message_text=message_text,
         session=session,
+        embedding_model=embedding_model,
     )
 
     async for event in stream_openai_response_text(
         input=message_text,
+        model=chat_model,
         conversation=openai_conversation_id,
         metadata={
             "user_id": str(user_id),

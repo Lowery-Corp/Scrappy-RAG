@@ -25,13 +25,20 @@ class SecurityContractTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             FileJobUpdate.model_validate({"status": "forged"})
 
-    def test_file_chunk_create_rejects_wrong_embedding_dimension(self) -> None:
+    def test_file_chunk_create_accepts_model_dimensions(self) -> None:
+        chunk = FileChunkCreate(
+            file_id=uuid.uuid4(), chunk_index=0, chunk_text="hello",
+            embedding=[0.1] * 768, token_count=2,
+        )
+        self.assertEqual(len(chunk.embedding), 768)
+
+    def test_file_chunk_create_rejects_empty_embedding(self) -> None:
         with self.assertRaises(ValidationError):
             FileChunkCreate(
                 file_id=uuid.uuid4(),
                 chunk_index=0,
                 chunk_text="hello",
-                embedding=[0.1, 0.2],
+                embedding=[],
                 token_count=2,
             )
 

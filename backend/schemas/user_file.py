@@ -45,6 +45,7 @@ class UserFileCreate(BaseModel):
     file_size_bytes: int | None = None
     checksum_sha256: str | None = None
     status: UserFileStatus = "uploaded"
+    embedding_model: str | None = None
     error_message: str | None = None
     uploaded_at: datetime | None = None
     parsed_at: datetime | None = None
@@ -77,6 +78,7 @@ class UserFileRead(BaseModel):
     mime_type: str | None
     file_size_bytes: int | None
     status: str
+    embedding_model: str | None = None
 
     @field_validator("status", mode="before")
     @classmethod

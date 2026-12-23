@@ -1,4 +1,4 @@
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
@@ -53,6 +53,7 @@ async def list_file_chunks(
     if embedding is not None:
         stmt = (
             stmt
+            .where(func.vector_dims(FileChunk.embedding) == len(embedding))
             .order_by(FileChunk.embedding.cosine_distance(embedding))
             .limit(limit)
         )
@@ -80,6 +81,7 @@ async def get_file_chunks(
     if embedding is not None:
         stmt = (
             stmt
+            .where(func.vector_dims(FileChunk.embedding) == len(embedding))
             .order_by(FileChunk.embedding.cosine_distance(embedding))
             .limit(limit)
         )

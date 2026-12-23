@@ -1,0 +1,121 @@
+import unittest
+import uuid
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from repositories import user_conversation as chat
+from repositories.openai import OpenAIStreamEvent
+
+
+class FakeSession:
+    def __init__(self, files):
+        self.files = files
+
+    async def scalars(self, statement):
+        return self.files
+
+
+class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
+    async def test_message_queries_chunks_before_sending_context_to_local_llm(self):
+        user_id = uuid.uuid4()
+        file_id = uuid.uuid4()
+        conversation_id = uuid.uuid4()
+        session = FakeSession([
+            SimpleNamespace(
+                file_id=file_id,
+                original_filename="report.pdf",
+                embedding_model="text-embedding-qwen3-embedding-0.6b",
+            )
+        ])
+        calls = []
+
+        async def conversation_state(**kwargs):
+            return {"openai_conversation_id": "local-conversation", "relevant_file_ids": []}
+
+        async def embed(text, model):
+            calls.append("embed")
+            self.assertEqual((text, model), ("What does the report say?", "qwen3-embedding-0.6b"))
+            return [0.1] * 1024
+
+        async def chunks(**kwargs):
+            calls.append("chunks")
+            self.assertEqual(kwargs["file_ids"], [file_id])
+            self.assertEqual(kwargs["embedding_status"], "complete")
+            self.assertEqual(len(kwargs["embedding"]), 1024)
+            return [SimpleNamespace(file_id=file_id, chunk_index=3, chunk_text="The result is 42.")]
+
+        async def response(**kwargs):
+            calls.append("llm")
+            self.assertEqual(kwargs["model"], "qwen3.6-35b-a3b")
+            self.assertEqual(kwargs["input"], "What does the report say?")
+            self.assertIn("File: report.pdf, chunk 3\nThe result is 42.", kwargs["instructions"])
+            return {"id": "reply-1", "output_text": "The result is 42."}
+
+        async def save_response(**kwargs):
+            return kwargs["message_text"]
+
+        with (
+            patch.object(chat, "get_or_create_openai_conversation_id", conversation_state),
+            patch.object(chat, "create_llm_embedding", embed),
+            patch.object(chat, "list_file_chunks", chunks),
+            patch.object(chat, "create_openai_response", response),
+            patch.object(chat, "create_llm_response_conversation_message", save_response),
+        ):
+            answer = await chat.create_openai_response_conversation_message(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                message_text="What does the report say?",
+                session=session,
+                chat_model="qwen3.6-35b-a3b",
+                embedding_model="qwen3-embedding-0.6b",
+            )
+
+        self.assertEqual(calls, ["embed", "chunks", "llm"])
+        self.assertEqual(answer, "The result is 42.")
+
+    async def test_streaming_message_sends_retrieved_chunks_to_local_llm(self):
+        file_id = uuid.uuid4()
+        session = FakeSession([
+            SimpleNamespace(file_id=file_id, original_filename="notes.pdf", embedding_model=None)
+        ])
+        calls = []
+
+        async def conversation_state(**kwargs):
+            return {"openai_conversation_id": "local-conversation", "relevant_file_ids": [file_id]}
+
+        async def embed(text, model):
+            calls.append("embed")
+            return [0.1] * 1024
+
+        async def chunks(**kwargs):
+            calls.append("chunks")
+            self.assertEqual(kwargs["file_ids"], [file_id])
+            return [SimpleNamespace(file_id=file_id, chunk_index=0, chunk_text="Notes content.")]
+
+        async def stream(**kwargs):
+            calls.append("llm")
+            self.assertIn("Notes content.", kwargs["instructions"])
+            self.assertEqual(kwargs["model"], "qwen3.6-35b-a3b")
+            yield OpenAIStreamEvent(event_type="delta", text="Answer")
+
+        with (
+            patch.object(chat, "get_or_create_openai_conversation_id", conversation_state),
+            patch.object(chat, "create_llm_embedding", embed),
+            patch.object(chat, "list_file_chunks", chunks),
+            patch.object(chat, "stream_openai_response_text", stream),
+        ):
+            events = [event async for event in chat.stream_openai_response_conversation_text(
+                user_id=uuid.uuid4(),
+                conversation_id=uuid.uuid4(),
+                message_text="Summarize the notes",
+                session=session,
+                chat_model="qwen3.6-35b-a3b",
+                embedding_model="qwen3-embedding-0.6b",
+            )]
+
+        self.assertEqual(calls, ["embed", "chunks", "llm"])
+        self.assertEqual(events[0].text, "Answer")
+
+
+if __name__ == "__main__":
+    unittest.main()

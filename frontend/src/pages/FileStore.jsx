@@ -11,6 +11,7 @@ import FileRename from "../components/fileStoreComs/FileRename";
 import UploadProgress from "../components/fileStoreComs/UploadProgress";
 import FileStoreHeader from "../components/fileStoreComs/FileStoreHeader";
 import FileDisplay from "../components/fileStoreComs/FileDisplay";
+import ModelSelector from "../components/ModelSelector";
 
 const formatFileDate = (value) => {
   if (!value) return "-";
@@ -50,6 +51,7 @@ export default function FileStore() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [fileUploadCounter, setFileUploadCounter] = useState(null);
+  const [embeddingModel, setEmbeddingModel] = useState("");
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -167,7 +169,7 @@ export default function FileStore() {
             ...prev,
             [fileId]: percent,
           }));
-        });
+        }, embeddingModel);
 
         const newFile = {
           id: `file-${Date.now()}-${file.name}`,
@@ -333,6 +335,10 @@ export default function FileStore() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
         />
+
+        <div className="my-3">
+          <ModelSelector kind="embedding" value={embeddingModel} onChange={setEmbeddingModel} />
+        </div>
 
         <UploadProgress uploadProgress={uploadProgress} fileUploadCounter={fileUploadCounter}/>
 

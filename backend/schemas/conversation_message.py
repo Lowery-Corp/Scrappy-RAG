@@ -1,12 +1,25 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+from core.models import select_chat_model, select_embedding_model
 
 
 class ConversationMessageCreate(BaseModel):
     message_text: str
     sender_is_agent: bool = False
     llm_message_id: str | None = None
+    chat_model: str | None = None
+    embedding_model: str | None = None
+
+    @field_validator("chat_model")
+    @classmethod
+    def validate_chat_model(cls, value: str | None) -> str:
+        return select_chat_model(value)
+
+    @field_validator("embedding_model")
+    @classmethod
+    def validate_embedding_model(cls, value: str | None) -> str:
+        return select_embedding_model(value)
 
 
 class ConversationMessageUpdate(BaseModel):

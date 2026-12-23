@@ -17,6 +17,7 @@ import ChatThread from "../components/documentChat/ChatThread";
 import ChatFileSelector from "../components/documentChat/ChatFileSelector";
 import createOptimisticMessage from "../components/documentChat/OptimisticMessage";
 import PopupBanner from "../components/helpers/PopupBanner";
+import ModelSelector from "../components/ModelSelector";
 
 const getMessagePreview = (conversationMessages = []) => {
   if (!Array.isArray(conversationMessages)) {
@@ -64,6 +65,8 @@ export default function DocumentChat() {
   const [selectedFileIds, setSelectedFilesIds] = useState([]);
   const [userChats, setUserChats] = useState([]);
   const [draftMessage, setDraftMessage] = useState("");
+  const [chatModel, setChatModel] = useState("");
+  const [embeddingModel, setEmbeddingModel] = useState("");
   const [messages, setMessages] = useState([]);
   const [multipleSelectedChatIds, setMultipleSelectedChatIds] = useState([]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
@@ -283,13 +286,13 @@ export default function DocumentChat() {
       }
     };
 
-    const showAgentError = () => {
+    const showAgentError = (error) => {
       setMessages((previousMessages) =>
         previousMessages.map((message) =>
           message.id === optimisticAgentMessage.id
             ? {
                 ...message,
-                message_text: "Failed to get a response.",
+                message_text: error?.message || "Failed to get a response.",
                 is_loading: false,
               }
             : message,
@@ -323,6 +326,8 @@ export default function DocumentChat() {
               sender_is_agent: false,
             },
             relevant_file_ids: selectedFileIds,
+            chat_model: chatModel || undefined,
+            embedding_model: embeddingModel || undefined,
           },
           {
             conversation: (conversation) => {
@@ -355,7 +360,7 @@ export default function DocumentChat() {
       } catch (error) {
         streamingConversationId.current = null;
         console.error("Failed to send message:", error);
-        showAgentError();
+        showAgentError(error);
       }
     } else {
       try {
@@ -364,6 +369,8 @@ export default function DocumentChat() {
           {
             message_text: trimmedMessage,
             sender_is_agent: false,
+            chat_model: chatModel || undefined,
+            embedding_model: embeddingModel || undefined,
           },
           {
             user_message: (createdUserMessage) => {
@@ -395,7 +402,7 @@ export default function DocumentChat() {
         await handleConversionSync();
       } catch (error) {
         console.error("Failed to send message:", error);
-        showAgentError();
+        showAgentError(error);
       }
     }
   };
@@ -552,6 +559,11 @@ export default function DocumentChat() {
             messages={messages}
             username={user?.username ?? "your account"}
           />
+
+          <div className="flex flex-wrap gap-3 border-t border-slate-200 px-3 py-2 dark:border-slate-800">
+            <ModelSelector kind="chat" value={chatModel} onChange={setChatModel} />
+            <ModelSelector kind="embedding" value={embeddingModel} onChange={setEmbeddingModel} />
+          </div>
 
           <ChatComposer
             value={draftMessage}
