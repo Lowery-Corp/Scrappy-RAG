@@ -31,6 +31,8 @@ jobs:
       COOKIE_SECURE: "false"
       SCRAPPYS_API_KEY: ci-test-key
       ALLOWED_ORIGINS: '["http://localhost:5175"]'
+      LITE_LLM_BASE_URL: ${{ secrets.LITE_LLM_BASE_URL }}
+      LITE_LLM_API_KEY: ${{ secrets.LITE_LLM_API_KEY }}
 
     steps:
       - name: Checkout repository
