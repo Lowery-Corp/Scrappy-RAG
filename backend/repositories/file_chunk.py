@@ -67,6 +67,19 @@ async def list_file_chunks(
     return [FileChunkRead.model_validate(file_chunk) for file_chunk in result]
 
 
+async def list_file_chunk_dimensions(
+    session: AsyncSession,
+    file_ids: list[uuid.UUID],
+) -> list[int]:
+    result = await session.scalars(
+        select(func.distinct(func.vector_dims(FileChunk.embedding))).where(
+            FileChunk.file_id.in_(file_ids),
+            FileChunk.embedding_status == "complete",
+        )
+    )
+    return [dimension for dimension in result if isinstance(dimension, int)]
+
+
 async def get_file_chunks(
     session: AsyncSession,
     limit: int = 6,

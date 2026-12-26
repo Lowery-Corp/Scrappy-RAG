@@ -16,6 +16,37 @@ class FakeSession:
 
 
 class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
+    async def test_openai_file_uses_its_recorded_embedding_model(self):
+        file_id = uuid.uuid4()
+        session = FakeSession([
+            SimpleNamespace(
+                file_id=file_id, original_filename="report.pdf",
+                embedding_model="openai:text-embedding-3-small",
+            )
+        ])
+        models_used = []
+
+        async def embed(text, model):
+            models_used.append(model)
+            return [0.2] * 1536
+
+        async def chunks(**kwargs):
+            self.assertEqual(len(kwargs["embedding"]), 1536)
+            return [SimpleNamespace(file_id=file_id, chunk_index=0, chunk_text="Relevant")]
+
+        with (
+            patch.object(chat, "create_llm_embedding", embed),
+            patch.object(chat, "list_file_chunk_dimensions", return_value=[1536]),
+            patch.object(chat, "list_file_chunks", chunks),
+        ):
+            instructions = await chat._build_relevant_file_instructions(
+                user_id=uuid.uuid4(), relevant_file_ids=[file_id], message_text="Summarize",
+                session=session, embedding_model="qwen3-embedding-0.6b",
+            )
+
+        self.assertEqual(models_used, ["openai:text-embedding-3-small"])
+        self.assertIn("Relevant", instructions)
+
     async def test_uses_each_selected_files_recorded_embedding_model(self):
         first_id, second_id = uuid.uuid4(), uuid.uuid4()
         session = FakeSession([
@@ -34,8 +65,12 @@ class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
             file_id = kwargs["file_ids"][0]
             return [SimpleNamespace(file_id=file_id, chunk_index=0, chunk_text="Relevant text")]
 
+        async def dimensions(**kwargs):
+            return [1536] if kwargs["file_ids"] == [first_id] else [384]
+
         with (
             patch.object(chat, "create_llm_embedding", embed),
+            patch.object(chat, "list_file_chunk_dimensions", dimensions),
             patch.object(chat, "list_file_chunks", chunks),
         ):
             instructions = await chat._build_relevant_file_instructions(
@@ -73,7 +108,9 @@ class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
             calls.append("chunks")
             self.assertEqual(kwargs["file_ids"], [file_id])
             self.assertEqual(kwargs["embedding_status"], "complete")
-            self.assertEqual(len(kwargs["embedding"]), 1024)
+            self.assertEqual(len(kwargs["embedding"]), 1536)
+            self.assertEqual(kwargs["embedding"][:1024], [0.1] * 1024)
+            self.assertEqual(kwargs["embedding"][1024:], [0.0] * 512)
             return [SimpleNamespace(file_id=file_id, chunk_index=3, chunk_text="The result is 42.")]
 
         async def response(**kwargs):
@@ -89,6 +126,7 @@ class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch.object(chat, "get_or_create_openai_conversation_id", conversation_state),
             patch.object(chat, "create_llm_embedding", embed),
+            patch.object(chat, "list_file_chunk_dimensions", return_value=[1536]),
             patch.object(chat, "list_file_chunks", chunks),
             patch.object(chat, "create_openai_response", response),
             patch.object(chat, "create_llm_response_conversation_message", save_response),
@@ -122,6 +160,7 @@ class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
         async def chunks(**kwargs):
             calls.append("chunks")
             self.assertEqual(kwargs["file_ids"], [file_id])
+            self.assertEqual(len(kwargs["embedding"]), 1024)
             return [SimpleNamespace(file_id=file_id, chunk_index=0, chunk_text="Notes content.")]
 
         async def stream(**kwargs):
@@ -133,6 +172,7 @@ class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch.object(chat, "get_or_create_openai_conversation_id", conversation_state),
             patch.object(chat, "create_llm_embedding", embed),
+            patch.object(chat, "list_file_chunk_dimensions", return_value=[1024]),
             patch.object(chat, "list_file_chunks", chunks),
             patch.object(chat, "stream_openai_response_text", stream),
         ):

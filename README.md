@@ -30,7 +30,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - The chat sidebar opens at the newest conversations and loads older pages when scrolled to the top. Message requests are tied to the active conversation so late responses do not replace another chat's thread.
 - The chat file sidebar only shows files with status `complete`.
 - The chat file sidebar's Upload link opens `/store`.
-- Each chat message searches completed chunks from selected files. When no file is selected, it searches the user's completed files. Queries use each file's recorded embedding model, with the configured default for older files without one. The retrieved excerpts and the user's message go to the selected chat model.
+- Each chat message searches completed chunks from selected files. When no file is selected, it searches the user's completed files. Queries use each file's recorded embedding model, with the configured default for older files without one. Chat checks stored chunk dimensions and zero-pads shorter query embeddings when needed for older padded vectors. The retrieved excerpts and the user's message go to the selected chat model.
 - The sidebar still filters selectable files to PDFs.
 - Conversations can retain selected file IDs as relevant context.
 - Streaming chat message support exists through the frontend conversation services and backend conversation endpoints.
@@ -42,13 +42,13 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - File jobs, chunks, conversations, messages, query logs, and retrieval logs are modeled in the backend.
 - Redis support is present for backend caching.
 - Document ingestion is submitted to the private Async Worker Service API.
-- Chat offers a chat model selector for models available through the LiteLLM proxy and, when `OPENAI_API_KEY` is configured, OpenAI chat models available to that key. The file store offers an embedding model selector for new uploads. Selections are saved in the browser.
+- Chat offers a chat model selector for models available through the LiteLLM proxy and, when `OPENAI_API_KEY` is configured, OpenAI chat models available to that key. The file store offers every available local embedding model and `openai:text-embedding-3-small` when that model is available to the configured OpenAI key. Selections are saved in the browser.
 - Selecting a local chat model shows a warning that the model may take time to load before responding.
-- The model selectors load proxy IDs from the configured LiteLLM `/v1/models` endpoint and OpenAI chat IDs from every page of the OpenAI `/v1/models` endpoint. Both sources load independently; unavailable lists are reported without adding unverified models. OpenAI IDs use an `openai:` prefix internally. `LITE_LLM_CHAT_MODEL` and `LITE_LLM_EMBEDDING_MODEL` set defaults only when present in the returned lists.
+- The model selectors load proxy IDs from the configured LiteLLM `/v1/models` endpoint and OpenAI model IDs from every page of the OpenAI `/v1/models` endpoint. Both sources load independently; unavailable lists are reported without adding unverified models. Direct OpenAI IDs use an `openai:` prefix. `LITE_LLM_CHAT_MODEL` and `LITE_LLM_EMBEDDING_MODEL` set defaults only when present in the returned lists.
 - `OPENAI_API_URL` may be the API root or end in `/v1`; the backend adds `/v1` when needed.
 - In production, set `OPENAI_API_KEY` in the server's `backend/.env` to an OpenAI API key and set `OPENAI_API_URL=https://api.openai.com/v1`. The deploy workflow supplies the LiteLLM proxy settings separately. The chat menu lists only models returned by the configured OpenAI account and proxy.
-- Configure `LITE_LLM_BASE_URL` (including `/v1`), `LITE_LLM_API_KEY`, `LITE_LLM_CHAT_MODEL`, and `LITE_LLM_EMBEDDING_MODEL` in the backend environment. The backend sends chat and query embedding requests to that LiteLLM endpoint. `LITE_LLM_CHAT_TIMEOUT_SECONDS` controls how long it waits for local chat generation.
-- The upload task includes `embedding_model` in its `input` for the private Async Worker Service. That worker must use this field when embedding chunks; it is a separate service. Apply the latest Alembic migrations to record the selected model and store its full vector dimensions. Older files have no recorded model and may need reingestion when changing embedding models.
+- Configure `LITE_LLM_BASE_URL` (including `/v1`), `LITE_LLM_API_KEY`, `LITE_LLM_CHAT_MODEL`, and `LITE_LLM_EMBEDDING_MODEL` in the backend environment. Local model requests use that LiteLLM endpoint; direct OpenAI embeddings use `OPENAI_API_URL` and `OPENAI_API_KEY`. `LITE_LLM_CHAT_TIMEOUT_SECONDS` controls how long it waits for local chat generation.
+- The upload task sends the selected `embedding_model` to the private Async Worker Service. Deploy the matching worker changes and configure its direct `OPENAI_API_KEY` for OpenAI embeddings. The worker routes to the selected provider, stores native-size chunk vectors, and saves the actual provider, model, dimensions, chunk and token totals, and processing times on the file. Apply the latest Alembic migrations before deploying the worker. Older files may lack processing details; chat uses their recorded model or the configured default and supports previously padded vectors.
 
 ## Architecture
 

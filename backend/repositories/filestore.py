@@ -223,6 +223,7 @@ async def add_file_to_bucketstore(
             file_size_bytes=file.size,
             status="uploaded",
             embedding_model=embedding_model or settings.lite_llm_embedding_model,
+            embedding_provider="openai" if (embedding_model or settings.lite_llm_embedding_model).startswith("openai:") else "local",
             uploaded_at=datetime.now(timezone.utc),
         )
 
@@ -308,6 +309,10 @@ async def get_user_bucketstore_structure(user_id: uuid.UUID, session: AsyncSessi
             "file_size_bytes": user_file.file_size_bytes,
             "status": normalize_visible_file_status(user_file.status),
             "embedding_model": user_file.embedding_model,
+            "embedding_provider": user_file.embedding_provider,
+            "embedding_dimensions": user_file.embedding_dimensions,
+            "chunk_count": user_file.chunk_count,
+            "token_count": user_file.token_count,
         }
         for user_file in user_files
     }

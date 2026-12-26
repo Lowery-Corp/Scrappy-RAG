@@ -8,72 +8,19 @@ from typing import Any
 from httpx import HTTPError, HTTPStatusError
 
 from core.config import settings
-from core.models import select_chat_model, select_embedding_model
+from core.models import select_chat_model
 from core.validation import validate_vector_dimensions
 from httpxC.http_client import http_client
+from repositories.local_models import (
+    headers as _headers,
+    url as _url,
+    request_json as _request_json,
+    list_models as list_litellm_models,
+)
 
 
 class OpenAIRepositoryError(Exception):
     pass
-
-
-def _headers() -> dict[str, str]:
-    if not settings.lite_llm_api_key:
-        raise OpenAIRepositoryError("LITE_LLM_API_KEY is not configured")
-    return {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {settings.lite_llm_api_key}",
-    }
-
-
-def _url(path: str) -> str:
-    base_url = settings.lite_llm_base_url.rstrip("/")
-    if not base_url:
-        raise OpenAIRepositoryError("LITE_LLM_BASE_URL is not configured")
-    normalized_path = path if path.startswith("/") else f"/{path}"
-    return f"{base_url}{normalized_path}"
-
-
-async def _request_json(
-    method: str,
-    path: str,
-    *,
-    json: dict[str, Any] | None = None,
-    params: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    try:
-        request_options: dict[str, Any] = {}
-        if path == "/chat/completions":
-            request_options["timeout"] = settings.lite_llm_chat_timeout_seconds
-        elif path == "/models":
-            request_options["timeout"] = 5.0
-        response = await http_client.request(
-            method,
-            _url(path),
-            headers=_headers(),
-            json=json,
-            params=params,
-            **request_options,
-        )
-        response.raise_for_status()
-        data = response.json()
-    except HTTPStatusError as exc:
-        raise OpenAIRepositoryError(exc.response.text) from exc
-    except HTTPError as exc:
-        raise OpenAIRepositoryError("OpenAI request failed") from exc
-
-    if not isinstance(data, dict):
-        raise OpenAIRepositoryError("OpenAI API returned an unexpected response")
-
-    return data
-
-
-async def list_litellm_models() -> list[str]:
-    response = await _request_json("GET", "/models")
-    models = response.get("data")
-    if not isinstance(models, list):
-        raise OpenAIRepositoryError("LiteLLM returned an invalid model list")
-    return [item["id"] for item in models if isinstance(item, dict) and isinstance(item.get("id"), str)]
 
 
 def _openai_headers() -> dict[str, str]:
@@ -92,10 +39,9 @@ def _openai_url(path: str) -> str:
     return f"{base_url}/{path.lstrip('/')}"
 
 
-async def list_openai_chat_models() -> list[str]:
+async def list_openai_models() -> list[str]:
     if not settings.openai_api_key:
         return []
-    unsupported = ("embedding", "audio", "realtime", "transcribe", "tts", "image", "search", "live")
     available_models: list[str] = []
     seen_models: set[str] = set()
     seen_cursors: set[str] = set()
@@ -133,11 +79,6 @@ async def list_openai_chat_models() -> list[str]:
             model_id = item.get("id")
             if not isinstance(model_id, str) or model_id in seen_models:
                 continue
-            if not (
-                model_id.startswith(("gpt-", "chatgpt-", "o1", "o3", "o4"))
-                or model_id == "chat-latest"
-            ) or any(part in model_id for part in unsupported):
-                continue
             shutdown_date = item.get("shutdown_date")
             if shutdown_date:
                 try:
@@ -149,7 +90,7 @@ async def list_openai_chat_models() -> list[str]:
                 except ValueError:
                     continue
             seen_models.add(model_id)
-            available_models.append(f"openai:{model_id}")
+            available_models.append(model_id)
 
         if not data.get("has_more"):
             return available_models
@@ -157,6 +98,43 @@ async def list_openai_chat_models() -> list[str]:
         if not isinstance(cursor, str) or cursor in seen_cursors:
             raise OpenAIRepositoryError("OpenAI returned an invalid model cursor")
         seen_cursors.add(cursor)
+
+
+def chat_model_ids(model_ids: list[str]) -> list[str]:
+    unsupported = ("embedding", "audio", "realtime", "transcribe", "tts", "image", "search", "live")
+    return [
+        f"openai:{model_id}" for model_id in model_ids
+        if (model_id.startswith(("gpt-", "chatgpt-", "o1", "o3", "o4")) or model_id == "chat-latest")
+        and not any(part in model_id for part in unsupported)
+    ]
+
+
+def embedding_model_ids(model_ids: list[str]) -> list[str]:
+    return ["openai:text-embedding-3-small"] if "text-embedding-3-small" in model_ids else []
+
+
+async def list_openai_chat_models() -> list[str]:
+    return chat_model_ids(await list_openai_models())
+
+
+async def create_openai_embedding(text: str, model: str) -> list[float]:
+    if model != "openai:text-embedding-3-small":
+        raise OpenAIRepositoryError("Unsupported OpenAI embedding model")
+    try:
+        response = await http_client.request(
+            "POST", _openai_url("embeddings"), headers=_openai_headers(),
+            json={"model": model.removeprefix("openai:"), "input": text, "encoding_format": "float"},
+        )
+        response.raise_for_status()
+        data = response.json()
+    except HTTPStatusError as exc:
+        raise OpenAIRepositoryError(f"OpenAI embedding request returned HTTP {exc.response.status_code}") from exc
+    except HTTPError as exc:
+        raise OpenAIRepositoryError("OpenAI embedding request failed") from exc
+    embeddings = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(embeddings, list) or not embeddings or not isinstance(embeddings[0], dict):
+        raise OpenAIRepositoryError("OpenAI returned an invalid embedding response")
+    return validate_vector_dimensions(embeddings[0].get("embedding", []))
 
 
 async def create_openai_conversation(
@@ -411,15 +389,6 @@ def get_response_output_text(response: dict[str, Any]) -> str:
 
 
 async def create_llm_embedding(text: str, model: str | None = None) -> list[float]:
-    response = await _request_json(
-        "POST",
-        "/embeddings",
-        json={
-            "model": select_embedding_model(model),
-            "input": text,
-            "encoding_format": "float",
-        },
-    )
+    from repositories.model_repository import create_embedding
 
-    embedding = response.get("data", [{}])[0].get("embedding", [])
-    return validate_vector_dimensions(embedding)
+    return await create_embedding(text, model)

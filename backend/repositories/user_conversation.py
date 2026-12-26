@@ -19,10 +19,11 @@ from repositories.openai import (
     create_openai_response,
     get_response_output_text,
     stream_openai_response_text,
-    create_llm_embedding,
 )
+from repositories.model_repository import create_embedding as create_llm_embedding
 from repositories.file_chunk import (
     list_file_chunks,
+    list_file_chunk_dimensions,
 )
 from schemas.conversation_message import (
     ConversationMessageCreate,
@@ -424,18 +425,27 @@ async def _build_relevant_file_instructions(
 
     for model, model_files in files_by_model.items():
         embedding = await create_llm_embedding(message_text, model=model)
-        chunks = await list_file_chunks(
-            session=session,
-            file_ids=[user_file.file_id for user_file in model_files],
-            embedding_status="complete",
-            embedding=embedding,
-            limit=MAX_RETRIEVED_CHUNKS,
+        file_ids = [user_file.file_id for user_file in model_files]
+        dimensions = await list_file_chunk_dimensions(
+            session=session, file_ids=file_ids,
         )
         file_names = {user_file.file_id: user_file.original_filename for user_file in model_files}
-        excerpts.extend(
-            f"File: {file_names[chunk.file_id]}, chunk {chunk.chunk_index}\n{chunk.chunk_text}"
-            for chunk in chunks
-        )
+        for dimension in dimensions:
+            if dimension < len(embedding):
+                continue
+            # The worker may zero-pad a model's native vector before storing it.
+            query_embedding = embedding + [0.0] * (dimension - len(embedding))
+            chunks = await list_file_chunks(
+                session=session,
+                file_ids=file_ids,
+                embedding_status="complete",
+                embedding=query_embedding,
+                limit=MAX_RETRIEVED_CHUNKS,
+            )
+            excerpts.extend(
+                f"File: {file_names[chunk.file_id]}, chunk {chunk.chunk_index}\n{chunk.chunk_text}"
+                for chunk in chunks
+            )
 
     context = "\n\n".join(excerpts) if excerpts else "No document excerpts were retrieved."
     return f"{LLM_INSTRUCTIONS_PATH}\n\nRetrieved document excerpts:\n{context}"

@@ -5,6 +5,7 @@ from fastapi import HTTPException
 
 from api.v1.endpoints import models as models_endpoint
 from repositories import openai as openai_repo
+from repositories import model_repository, local_models
 
 
 class FakeResponse:
@@ -37,18 +38,19 @@ class FakeStream:
 class OpenAIModelTests(unittest.IsolatedAsyncioTestCase):
     async def test_model_menu_combines_proxy_and_openai_models(self):
         with (
-            patch.object(models_endpoint, "list_litellm_models", AsyncMock(return_value=["qwen3.6-35b-a3b", "qwen3-embedding-0.6b"])),
-            patch.object(models_endpoint, "list_openai_chat_models", AsyncMock(return_value=["openai:gpt-test"])),
+            patch.object(local_models, "list_models", AsyncMock(return_value=["qwen3.6-35b-a3b", "qwen3-embedding-0.6b"])),
+            patch.object(openai_repo, "list_openai_models", AsyncMock(return_value=["gpt-test", "text-embedding-3-small"])),
         ):
             result = await models_endpoint.list_models()
 
         self.assertEqual(result["chat_models"], ["qwen3.6-35b-a3b", "openai:gpt-test"])
-        self.assertEqual(result["embedding_models"], ["qwen3-embedding-0.6b"])
+        self.assertEqual(result["embedding_models"], ["qwen3-embedding-0.6b", "openai:text-embedding-3-small"])
 
     async def test_openai_chat_model_uses_direct_responses_api(self):
         request = AsyncMock(return_value=FakeResponse({"id": "response-1", "output_text": "Hello"}))
         with (
             patch.object(openai_repo.settings, "openai_api_key", "test-key"),
+            patch.object(openai_repo.settings, "openai_api_url", "https://api.openai.com/v1"),
             patch.object(openai_repo.http_client, "request", request),
         ):
             response = await openai_repo.create_openai_response(
@@ -60,6 +62,23 @@ class OpenAIModelTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(args[0], "POST")
         self.assertTrue(args[1].endswith("/responses"))
         self.assertEqual(kwargs["json"]["model"], "gpt-test")
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
+
+    async def test_openai_embedding_uses_direct_api_and_selected_model(self):
+        request = AsyncMock(return_value=FakeResponse({"data": [{"embedding": [0.2] * 1536}]}))
+        with (
+            patch.object(openai_repo.settings, "openai_api_key", "test-key"),
+            patch.object(openai_repo.settings, "openai_api_url", "https://api.openai.com/v1"),
+            patch.object(openai_repo.http_client, "request", request),
+        ):
+            embedding = await model_repository.create_embedding(
+                "document question", "openai:text-embedding-3-small"
+            )
+
+        self.assertEqual(len(embedding), 1536)
+        args, kwargs = request.call_args
+        self.assertEqual((args[0], args[1]), ("POST", "https://api.openai.com/v1/embeddings"))
+        self.assertEqual(kwargs["json"]["model"], "text-embedding-3-small")
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
 
     async def test_openai_model_list_only_offers_chat_models(self):
@@ -77,11 +96,8 @@ class OpenAIModelTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unverified_models_are_not_added_when_lists_fail(self):
         with (
-            patch.object(models_endpoint.settings, "lite_llm_base_url", "http://proxy/v1"),
-            patch.object(models_endpoint.settings, "lite_llm_api_key", "test-key"),
-            patch.object(models_endpoint.settings, "openai_api_key", "test-key"),
-            patch.object(models_endpoint, "list_litellm_models", AsyncMock(side_effect=RuntimeError("offline"))),
-            patch.object(models_endpoint, "list_openai_chat_models", AsyncMock(side_effect=RuntimeError("offline"))),
+            patch.object(local_models, "list_models", AsyncMock(side_effect=RuntimeError("offline"))),
+            patch.object(openai_repo, "list_openai_models", AsyncMock(side_effect=RuntimeError("offline"))),
         ):
             with self.assertRaises(HTTPException) as error:
                 await models_endpoint.list_models()
@@ -90,8 +106,8 @@ class OpenAIModelTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_one_failed_list_does_not_hide_the_other(self):
         with (
-            patch.object(models_endpoint, "list_litellm_models", AsyncMock(return_value=["local-chat"])),
-            patch.object(models_endpoint, "list_openai_chat_models", AsyncMock(side_effect=RuntimeError("offline"))),
+            patch.object(local_models, "list_models", AsyncMock(return_value=["local-chat"])),
+            patch.object(openai_repo, "list_openai_models", AsyncMock(side_effect=RuntimeError("offline"))),
         ):
             result = await models_endpoint.list_models()
 

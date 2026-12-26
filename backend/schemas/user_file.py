@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 VISIBLE_FILE_STATUS_MAP = {
@@ -46,6 +46,10 @@ class UserFileCreate(BaseModel):
     checksum_sha256: str | None = None
     status: UserFileStatus = "uploaded"
     embedding_model: str | None = None
+    embedding_provider: str | None = None
+    embedding_dimensions: int | None = Field(default=None, ge=1)
+    chunk_count: int | None = Field(default=None, ge=0)
+    token_count: int | None = Field(default=None, ge=0)
     error_message: str | None = None
     uploaded_at: datetime | None = None
     parsed_at: datetime | None = None
@@ -62,6 +66,11 @@ class UserFileUpdate(BaseModel):
     file_size_bytes: int | None = None
     checksum_sha256: str | None = None
     status: UserFileStatus | None = None
+    embedding_model: str | None = None
+    embedding_provider: str | None = None
+    embedding_dimensions: int | None = Field(default=None, ge=1)
+    chunk_count: int | None = Field(default=None, ge=0)
+    token_count: int | None = Field(default=None, ge=0)
     error_message: str | None = None
     uploaded_at: datetime | None = None
     parsed_at: datetime | None = None
@@ -79,6 +88,10 @@ class UserFileRead(BaseModel):
     file_size_bytes: int | None
     status: str
     embedding_model: str | None = None
+    embedding_provider: str | None = None
+    embedding_dimensions: int | None = None
+    chunk_count: int | None = None
+    token_count: int | None = None
 
     @field_validator("status", mode="before")
     @classmethod

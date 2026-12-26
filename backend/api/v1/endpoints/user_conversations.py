@@ -11,6 +11,7 @@ from auth.dependencies import get_current_user
 from cache.app_cache import CACHE_PREFIX, USER_CACHE_TTL_SECONDS, app_cache
 from db.dependencies import get_session
 from repositories.openai import OpenAIRepositoryError
+from repositories.local_models import LocalModelError
 from core.models import select_chat_model, select_embedding_model
 from core.errors import OwnershipError
 from repositories.user_conversation import (
@@ -75,7 +76,7 @@ async def _stream_llm_response_events(
                 response_id = event.response_id
                 if not response_parts and event.text:
                     response_parts.append(event.text)
-    except OpenAIRepositoryError as exc:
+    except (OpenAIRepositoryError, LocalModelError) as exc:
         yield _sse_event("error", {"detail": str(exc)})
         return
 
@@ -133,7 +134,7 @@ async def create_user_conversation_route(
             chat_model=chat_model,
             embedding_model=embedding_model,
         )
-    except OpenAIRepositoryError as exc:
+    except (OpenAIRepositoryError, LocalModelError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
@@ -334,7 +335,7 @@ async def create_conversation_message_route(
             chat_model=chat_model,
             embedding_model=embedding_model,
         )
-    except OpenAIRepositoryError as exc:
+    except (OpenAIRepositoryError, LocalModelError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),

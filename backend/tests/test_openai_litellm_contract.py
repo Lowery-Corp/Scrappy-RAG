@@ -1,6 +1,7 @@
 import pytest
 
 import repositories.openai as openai_repo
+import repositories.local_models as local_models
 
 
 @pytest.mark.asyncio
@@ -11,7 +12,7 @@ async def test_retrieval_embedding_uses_litellm_embedding_contract(monkeypatch):
         captured.update(method=method, path=path, json=json)
         return {"data": [{"embedding": [0.25] * 384}]}
 
-    monkeypatch.setattr(openai_repo, "_request_json", fake_request)
+    monkeypatch.setattr(local_models, "request_json", fake_request)
 
     embedding = await openai_repo.create_llm_embedding("document question", model="qwen3-embedding-0.6b")
 
@@ -58,8 +59,8 @@ async def test_model_list_uses_configured_litellm_key(monkeypatch):
         captured.update(method=method, url=url, headers=headers)
         return Response()
 
-    monkeypatch.setattr(openai_repo.settings, "lite_llm_api_key", "test-key")
-    monkeypatch.setattr(openai_repo.http_client, "request", fake_request)
+    monkeypatch.setattr(local_models.settings, "lite_llm_api_key", "test-key")
+    monkeypatch.setattr(local_models.http_client, "request", fake_request)
 
     models = await openai_repo.list_litellm_models()
 
