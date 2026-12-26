@@ -245,9 +245,8 @@ jobs:
                 build: null
                 environment:
                   AUTH_API_URL: http://100.97.236.10:8002
-                  OPENAI_API_URL: http://100.96.73.83:4000/v1
-                  OPENAI_DEFAULT_MODEL: local-coder
-                  OPENAI_API_KEY: ${LITELLM_KEY}
+                  LITE_LLM_BASE_URL: http://100.96.73.83:4000/v1
+                  LITE_LLM_API_KEY: ${LITELLM_KEY}
               frontend:
                 image: ${SCRAPPY_FRONTEND_IMAGE}
                 build: null
