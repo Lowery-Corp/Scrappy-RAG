@@ -102,14 +102,21 @@ const postConversationStream = async (path, body, handlers) => {
   }
 };
 
-export const getUserConversations = async () => {
+export const getUserConversations = async ({ limit = 50, offset = 0 } = {}) => {
   try {
-    const response = await api.get(`/api/v1/conversations`);
+    const response = await api.get("/api/v1/conversations", {
+      params: { limit, offset },
+    });
     return response.data;
   } catch (error) {
     console.error("Error fetching user conversations:", error);
     throw error;
   }
+};
+
+export const getUserConversation = async (conversationId) => {
+  const response = await api.get(`/api/v1/conversations/${conversationId}`);
+  return response.data;
 };
 
 export const createConversation = async (conversationData) => {

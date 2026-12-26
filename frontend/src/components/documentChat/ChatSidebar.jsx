@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 const getChatPreview = (chat) => {
   const directPreview =
@@ -33,8 +33,15 @@ export default function ChatSidebar({
   setMultiSelectMode,
   multipleSelectedChatIds,
   setMultipleSelectedChatIds,
+  hasMoreChats,
+  loadingMoreChats,
+  onLoadMoreChats,
 }) {
   const [searchQuery, setSearchQuery] = useState("");
+  const listRef = useRef(null);
+  const previousCountRef = useRef(0);
+  const pendingScrollHeightRef = useRef(null);
+  const pendingOldestChatIdRef = useRef(null);
   const userChats = useMemo(() => (Array.isArray(chats) ? chats : []), [chats]);
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
 
@@ -76,6 +83,39 @@ export default function ChatSidebar({
 
       return Array.from(new Set([...previousChatIds, ...filteredChatIds]));
     });
+  };
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+
+    if (pendingScrollHeightRef.current !== null &&
+        userChats.at(-1)?.conversation_id !== pendingOldestChatIdRef.current) {
+      list.scrollTop += list.scrollHeight - pendingScrollHeightRef.current;
+      pendingScrollHeightRef.current = null;
+      pendingOldestChatIdRef.current = null;
+    } else if (pendingScrollHeightRef.current !== null && !loadingMoreChats) {
+      pendingScrollHeightRef.current = null;
+      pendingOldestChatIdRef.current = null;
+    } else if (previousCountRef.current === 0 && userChats.length > 0) {
+      list.scrollTop = list.scrollHeight;
+    }
+
+    previousCountRef.current = userChats.length;
+  }, [userChats, loadingMoreChats]);
+
+  const loadOlderChats = () => {
+    if (!hasMoreChats || loadingMoreChats) return;
+    pendingScrollHeightRef.current = listRef.current?.scrollHeight ?? null;
+    pendingOldestChatIdRef.current = userChats.at(-1)?.conversation_id ?? null;
+    onLoadMoreChats();
+  };
+
+  const handleListScroll = (event) => {
+    const list = event.currentTarget;
+    if (list.scrollHeight > list.clientHeight && list.scrollTop <= 24) {
+      loadOlderChats();
+    }
   };
 
   return (
@@ -158,8 +198,13 @@ export default function ChatSidebar({
         </div>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto p-1.5 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden">
-        {filteredChats.map((chat) => {
+      <div ref={listRef} onScroll={handleListScroll} className="flex max-h-64 flex-col gap-1.5 overflow-y-auto p-1.5 lg:max-h-none lg:min-h-0 lg:flex-1">
+        {hasMoreChats && (
+          <button type="button" onClick={loadOlderChats} disabled={loadingMoreChats} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-300 dark:hover:bg-slate-800">
+            {loadingMoreChats ? "Loading..." : "Load older chats"}
+          </button>
+        )}
+        {[...filteredChats].reverse().map((chat) => {
           const isActive = chat.conversation_id === activeChatId;
           const chatName = chat.conversation_name || "New Chat";
           const chatPreview = getChatPreview(chat) || "No messages yet.";

@@ -1,4 +1,4 @@
-export default function ChatComposer({ value, onChange, onSubmit }) {
+export default function ChatComposer({ value, onChange, onSubmit, disabled = false }) {
   const handleKeyDown = (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -25,7 +25,7 @@ export default function ChatComposer({ value, onChange, onSubmit }) {
         </label>
         <button
           type="submit"
-          disabled={!value.trim()}
+          disabled={disabled || !value.trim()}
           className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
         >
           Send

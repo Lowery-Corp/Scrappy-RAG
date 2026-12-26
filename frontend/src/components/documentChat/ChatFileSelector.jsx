@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 const formatFileDate = (value) => {
   if (!value) return "-";
@@ -100,12 +101,12 @@ export default function ChatFileSelector({
             Your Files
           </h2>
 
-          <button
-            type="button"
+          <Link
+            to="/store"
             className="w-full rounded-md border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-200 dark:hover:bg-purple-900/50 md:w-auto"
           >
             Upload
-          </button>
+          </Link>
         </div>
 
         <label className="mt-3 block">

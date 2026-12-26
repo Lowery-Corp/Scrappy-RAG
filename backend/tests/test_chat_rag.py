@@ -16,6 +16,38 @@ class FakeSession:
 
 
 class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
+    async def test_uses_each_selected_files_recorded_embedding_model(self):
+        first_id, second_id = uuid.uuid4(), uuid.uuid4()
+        session = FakeSession([
+            SimpleNamespace(file_id=first_id, original_filename="first.pdf", embedding_model="qwen3-embedding-0.6b"),
+            SimpleNamespace(file_id=second_id, original_filename="second.pdf", embedding_model="nomic-embed-text-v1.5"),
+        ])
+        embedded_models = []
+        searched_ids = []
+
+        async def embed(text, model):
+            embedded_models.append(model)
+            return [0.1] * 384
+
+        async def chunks(**kwargs):
+            searched_ids.extend(kwargs["file_ids"])
+            file_id = kwargs["file_ids"][0]
+            return [SimpleNamespace(file_id=file_id, chunk_index=0, chunk_text="Relevant text")]
+
+        with (
+            patch.object(chat, "create_llm_embedding", embed),
+            patch.object(chat, "list_file_chunks", chunks),
+        ):
+            instructions = await chat._build_relevant_file_instructions(
+                user_id=uuid.uuid4(), relevant_file_ids=[first_id, second_id],
+                message_text="Compare", session=session, embedding_model="qwen3-embedding-0.6b",
+            )
+
+        self.assertEqual(embedded_models, ["qwen3-embedding-0.6b", "nomic-embed-text-v1.5"])
+        self.assertEqual(searched_ids, [first_id, second_id])
+        self.assertIn("first.pdf", instructions)
+        self.assertIn("second.pdf", instructions)
+
     async def test_message_queries_chunks_before_sending_context_to_local_llm(self):
         user_id = uuid.uuid4()
         file_id = uuid.uuid4()

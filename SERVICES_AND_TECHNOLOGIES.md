@@ -16,8 +16,8 @@ Scrappy is a full-stack web application made of:
 
 | Service | Location | Technology | Purpose |
 | --- | --- | --- | --- |
-| Frontend | `frontend` | React, Vite, Tailwind CSS | Web UI for users, authentication screens, admin screens, and file store views |
-| Backend API | `backend` | FastAPI, Python, Uvicorn | REST API, authentication flow, file metadata, file jobs, health checks |
+| Frontend | `frontend` | React, Vite, Tailwind CSS | Web UI for users, authentication, file store, and document chat |
+| Backend API | `backend` | FastAPI, Python, Uvicorn | REST API, authentication, file and chat workflows, provider integrations, health checks |
 | Database | `postgres` Docker service | PostgreSQL 17 with pgvector | Stores users, file metadata, jobs, logs, conversations, and vector-related data |
 | Cache | `db-cache` Docker service | Redis | Caching layer used by the backend |
 
@@ -41,6 +41,7 @@ Primary responsibilities:
 - Protected routes for authenticated users.
 - Admin route gated by permissions.
 - File store interface.
+- Document chat with paged conversation history and local or OpenAI chat model selection.
 - API communication with the backend through Axios.
 
 ## Backend Stack
@@ -50,16 +51,16 @@ The backend is located in `backend`.
 Main technologies:
 
 - Python `3.14`
-- FastAPI `0.135.1`
-- Uvicorn `0.42.0`
-- SQLAlchemy `2.0.48`
-- AsyncPG `0.31.0`
-- Alembic `1.18.4`
-- Pydantic `2.12.5`
-- Redis client `7.4.0`
-- HTTPX `0.28.1`
+- FastAPI `0.168.4`
+- Uvicorn `0.58.0`
+- SQLAlchemy `2.1.10`
+- AsyncPG `0.32.0`
+- Alembic `1.20.1`
+- Pydantic `2.14.4`
+- Redis client `8.2.1`
+- HTTPX `0.29.0`
 - MinIO SDK `7.2.20`
-- PyJWT `2.12.1`
+- PyJWT `2.15.1`
 - Argon2 password tooling
 
 Primary responsibilities:
@@ -87,7 +88,7 @@ Active Compose services:
 
 Exposed local ports:
 
-- Frontend: `5175` (host) / `5173` (container)
+- Frontend: `5176` (host) / `5173` (container)
 - Backend API: `8010` (host) / `8000` (container)
 - PostgreSQL: `5444` (host) / `5432` (container)
 - Redis: `6380` (host) / `6379` (container)

@@ -54,7 +54,7 @@ async def test_model_list_uses_configured_litellm_key(monkeypatch):
 
     captured = {}
 
-    async def fake_request(method, url, *, headers, json=None, params=None):
+    async def fake_request(method, url, *, headers, json=None, params=None, timeout=None):
         captured.update(method=method, url=url, headers=headers)
         return Response()
 

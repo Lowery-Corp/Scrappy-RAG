@@ -27,8 +27,10 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 
 ### Document Chat
 - Users can create and revisit document chat conversations.
+- The chat sidebar opens at the newest conversations and loads older pages when scrolled to the top. Message requests are tied to the active conversation so late responses do not replace another chat's thread.
 - The chat file sidebar only shows files with status `complete`.
-- Each chat message searches completed chunks from selected files. When no file is selected, it searches the user's completed files that match the chosen embedding model. The retrieved excerpts and the user's message are sent to the configured LiteLLM chat model.
+- The chat file sidebar's Upload link opens `/store`.
+- Each chat message searches completed chunks from selected files. When no file is selected, it searches the user's completed files. Queries use each file's recorded embedding model, with the configured default for older files without one. The retrieved excerpts and the user's message go to the selected chat model.
 - The sidebar still filters selectable files to PDFs.
 - Conversations can retain selected file IDs as relevant context.
 - Streaming chat message support exists through the frontend conversation services and backend conversation endpoints.
@@ -40,10 +42,12 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - File jobs, chunks, conversations, messages, query logs, and retrieval logs are modeled in the backend.
 - Redis support is present for backend caching.
 - Document ingestion is submitted to the private Async Worker Service API.
-- Chat offers a LiteLLM chat model selector and an embedding model selector. The file store offers an embedding model selector for new uploads. Selections are saved in the browser.
-- The model selectors load IDs from the configured LiteLLM proxy's `/v1/models` endpoint using `LITE_LLM_API_KEY`. Only models visible to that key are offered. `LITE_LLM_CHAT_MODEL` and `LITE_LLM_EMBEDDING_MODEL` set the defaults.
+- Chat offers a chat model selector for models available through the LiteLLM proxy and, when `OPENAI_API_KEY` is configured, OpenAI chat models available to that key. The file store offers an embedding model selector for new uploads. Selections are saved in the browser.
+- Selecting a local chat model shows a warning that the model may take time to load before responding.
+- The model selectors load proxy IDs from the configured LiteLLM `/v1/models` endpoint and OpenAI chat IDs from every page of the OpenAI `/v1/models` endpoint. Both sources load independently; unavailable lists are reported without adding unverified models. OpenAI IDs use an `openai:` prefix internally. `LITE_LLM_CHAT_MODEL` and `LITE_LLM_EMBEDDING_MODEL` set defaults only when present in the returned lists.
+- `OPENAI_API_URL` may be the API root or end in `/v1`; the backend adds `/v1` when needed.
 - Configure `LITE_LLM_BASE_URL` (including `/v1`), `LITE_LLM_API_KEY`, `LITE_LLM_CHAT_MODEL`, and `LITE_LLM_EMBEDDING_MODEL` in the backend environment. The backend sends chat and query embedding requests to that LiteLLM endpoint. `LITE_LLM_CHAT_TIMEOUT_SECONDS` controls how long it waits for local chat generation.
-- The upload task includes `embedding_model` in its `input` for the private Async Worker Service. That worker must use this field when embedding chunks; it is a separate service. Apply the latest Alembic migrations to record the selected model and store its full vector dimensions. To search a file, choose the same embedding model used at upload. Older files have no recorded model and may need reingestion when changing embedding models.
+- The upload task includes `embedding_model` in its `input` for the private Async Worker Service. That worker must use this field when embedding chunks; it is a separate service. Apply the latest Alembic migrations to record the selected model and store its full vector dimensions. Older files have no recorded model and may need reingestion when changing embedding models.
 
 ## Architecture
 
@@ -88,15 +92,15 @@ The repository is split into two application services plus supporting infrastruc
 
 ### Backend
 - Python 3.14
-- FastAPI 0.135.1
-- Uvicorn 0.42.0
-- SQLAlchemy 2.0.48
-- AsyncPG 0.31.0
-- Pydantic 2.12.5
-- Alembic 1.18.4
-- Redis client 7.4.0
+- FastAPI 0.168.4
+- Uvicorn 0.58.0
+- SQLAlchemy 2.1.10
+- AsyncPG 0.32.0
+- Pydantic 2.14.4
+- Alembic 1.20.1
+- Redis client 8.2.1
 - MinIO SDK 7.2.20
-- HTTPX 0.28.1
+- HTTPX 0.29.0
 
 ### Infrastructure
 - Docker and Docker Compose
@@ -142,6 +146,10 @@ minio_root_password=...
 minio_secure=false
 internal_api_username=...
 internal_api_password=...
+lite_llm_base_url=http://.../v1
+lite_llm_api_key=...
+openai_api_key=...
+openai_api_url=https://api.openai.com/v1
 ```
 
 ### Running with Docker Compose
@@ -152,7 +160,7 @@ docker-compose up -d
 
 Common local URLs:
 
-- Frontend: `http://localhost:5175`
+- Frontend: `http://localhost:5176`
 - Backend API: `http://localhost:8010`
 - API docs: `http://localhost:8010/docs`
 - PostgreSQL: `localhost:5444`
@@ -197,13 +205,13 @@ cd ../frontend
 npm test
 ```
 
-The default Compose file is intentionally development-oriented (source mounts and hot reload). For a production-style run with a built frontend and no reload/source mounts, use:
+The default Compose file is development-oriented (source mounts and hot reload). For a production-style frontend build, use:
 
 ```bash
 docker compose -f docker-compose.yaml -f docker-compose.production.yaml up -d --build
 ```
 
-The single frontend Dockerfile has development and production build targets. The production target serves the built Vite artifact directly; TLS and reverse-proxy routing should be handled by the external Nginx gateway.
+The frontend Dockerfile has development and production build targets. The production target serves the built Vite artifact directly. The current production Compose override still starts the backend with `--reload`; remove that flag for a production backend deployment. TLS and reverse-proxy routing should be handled by the external Nginx gateway.
 
 ## API Endpoints
 
@@ -221,26 +229,18 @@ The single frontend Dockerfile has development and production build targets. The
 - `DELETE /api/v1/blob/bulk-delete` - Delete a folder path and mark matching metadata deleted.
 
 ### File Metadata
-- `GET /api/v1/files` - List user file metadata. Non-admin users are scoped to their own files.
-- `POST /api/v1/files` - Create file metadata. Admin-only.
-- `GET /api/v1/files/{user_file_id}` - Read file metadata.
-- `PATCH /api/v1/files/{user_file_id}` - Update file metadata.
-- `DELETE /api/v1/files/{user_file_id}` - Delete file metadata.
-- `GET /api/v1/files/file-id/{file_id}` - Look up file metadata by public file UUID.
-
-Note: the file metadata routes currently have mixed naming around `user_file_id` and `file_id`. The model has an integer primary key `id` and a public UUID `file_id`; callers should verify the expected identifier before using these routes.
+- `GET /api/v1/file` and `GET /api/v1/file/{file_id}` - List or read the current user's file metadata.
+- `GET /api/v1/data/file`, `GET /api/v1/data/file/{file_id}`, and `GET /api/v1/data/file/user/{user_id}` - Admin file metadata lookup.
+- `PATCH /api/v1/data/file/{file_id}` - Update an owned file's metadata.
+- `DELETE /api/v1/data/file/{file_id}` - Admin file metadata deletion.
 
 ### File Jobs
-- `GET /api/v1/file-jobs` / `POST /api/v1/file-jobs` - List or create file jobs.
-- `GET /api/v1/file-jobs/{job_id}` - Read a file job.
-- `PATCH /api/v1/file-jobs/{job_id}` - Update a file job.
-- `DELETE /api/v1/file-jobs/{job_id}` - Delete a file job.
+- `GET /api/v1/data/jobs/list` - Admin file job listing.
+- `POST /api/v1/data/jobs`, `GET /api/v1/data/jobs/{job_id}`, and `PATCH /api/v1/data/jobs/{job_id}` - Create, read, or update a file job.
 
 ### File Chunks
-- `GET /api/v1/file-chunks` / `POST /api/v1/file-chunks` - List or create file chunks.
-- `GET /api/v1/file-chunks/{file_chunk_id}` - Read a file chunk.
-- `PATCH /api/v1/file-chunks/{file_chunk_id}` - Update a file chunk.
-- `DELETE /api/v1/file-chunks/{file_chunk_id}` - Delete a file chunk.
+- `GET /api/v1/data/file-chunks` and `GET /api/v1/data/file-chunks/{file_chunk_id}` - Admin chunk listing and lookup.
+- `POST /api/v1/data/file-chunks`, `PATCH /api/v1/data/file-chunks/{file_chunk_id}`, and `DELETE /api/v1/data/file-chunks/{file_id}` - Create, update, or delete chunks.
 
 ### Conversations
 - `GET /api/v1/conversations` / `POST /api/v1/conversations` - List or create conversations.
@@ -250,6 +250,7 @@ Note: the file metadata routes currently have mixed naming around `user_file_id`
 - `GET /api/v1/conversations/{conversation_id}/messages` - List conversation messages.
 - `POST /api/v1/conversations/{conversation_id}/messages` - Create a message.
 - `POST /api/v1/conversations/{conversation_id}/files/{file_id}` - Add or remove a relevant file for a conversation.
+- `GET /api/v1/models` - Return available proxy and OpenAI chat models and proxy embedding models.
 
 ### Health Checks
 - `GET /api/v1/health` - Basic health check.

@@ -52,7 +52,8 @@ backend FastAPI API
   +--> PostgreSQL with pgvector
   +--> Redis cache
   +--> Private Async Worker Service API for document processing
-  +--> OpenAI Responses/Conversations API through the OpenAI repository
+  +--> LiteLLM proxy for local chat and document embeddings
+  +--> OpenAI Responses API for selected direct OpenAI chat models
   +--> External/object storage integrations through repository/client modules
 ```
 
@@ -161,6 +162,9 @@ Protected routes are handled through `src/components/ProtectedRoute.jsx`, using 
 | `ChatSidebar.jsx` | Conversation list and selection controls. |
 | `ChatThread.jsx` | Message thread display, including streamed/pending agent response state. |
 | `ChatComposer.jsx` | Message input and send workflow. Plain Enter submits; Shift+Enter keeps textarea newline behavior. |
+| `ChatFileSelector.jsx` | Completed PDF selection and a link to the file store for uploads. |
+| `MarkdownMessage.jsx` | Safe rendering of supported assistant message formatting. |
+| `OptimisticMessage.jsx` | Temporary message records while a stream is in progress. |
 
 
 Document chat frontend behavior:
@@ -168,6 +172,9 @@ Document chat frontend behavior:
 - `src/pages/DocumentChat.jsx` owns chat state, optimistic message insertion, active conversation routing, and stream event handling.
 - New and existing chat sends append the user message immediately and show a pending agent bubble while the backend streams text deltas.
 - The final streamed agent message replaces the pending bubble after the backend persists it.
+- The conversation sidebar loads the first page on entry, starts at the newest chats, and requests older pages when scrolled to the top.
+- Active conversation message requests are scoped to the route so late responses cannot replace another chat's messages.
+- The chat model selector groups proxy and direct OpenAI models. It shows a loading warning for local models; the chat embedding model follows each document's recorded model.
 - `src/services/user_conversations.jsx` keeps standard JSON API helpers and adds fetch-based streaming helpers for Server-Sent Event responses.
 
 For new apps using this structure:
@@ -250,9 +257,11 @@ api/
 | `auth.router` | `/api/v1/auth` | Login, logout, registration, and current-user behavior. |
 | `health.router` | `/api/v1/health` | Basic, readiness, and liveness health checks. |
 | `blob.router` | `/api/v1/blob` | User file/blob store operations, upload, delete, bulk delete, and sync behavior. |
-| `file_chunks.router` | `/api/v1/file-chunks` | Admin-only file chunk CRUD and filtering. |
-| `file_jobs.router` | `/api/v1/file-jobs` | Admin-only file job CRUD and filtering. |
-| `user_files.router` | `/api/v1/files` | Admin-only user file metadata CRUD and lookup. |
+| `file_chunks.router` | `/api/v1/data/file-chunks` | File chunk CRUD and admin filtering. |
+| `file_jobs.router` | `/api/v1/data/jobs` | File job creation, lookup, updates, and admin listing. |
+| `user_files.router` | `/api/v1/file` | Current user's file metadata listing and lookup. |
+| `data_files.router` | `/api/v1/data/file` | Admin metadata lookup and deletion, plus owned-file updates. |
+| `models.router` | `/api/v1/models` | Available proxy and OpenAI model IDs. |
 | `user_conversations.router` | `/api/v1/conversations` | Authenticated user conversations, nested conversation messages, and chat streaming endpoints. |
 
 
@@ -306,8 +315,8 @@ Conversation repository conventions:
 
 - `repositories/user_conversation.py` owns conversation/message persistence, dynamic conversation naming from the first user message, and saving completed agent messages.
 - Conversation names are generated from normalized first-message text, truncated for sidebar display, with `New Conversation` as the empty-message fallback.
-- Streaming document chat retrieves context per selected file: each `relevant_file_id` is queried separately and contributes up to five embedding-ranked chunks to the OpenAI instruction payload.
-- `repositories/openai.py` owns OpenAI HTTP integration for conversations, non-streaming responses, streaming response parsing, and output text extraction.
+- Streaming document chat groups completed files by their recorded embedding model, generates a query embedding for each group, and retrieves up to eight ranked chunks per group.
+- `repositories/openai.py` sends local model and embedding requests through LiteLLM, direct OpenAI chat requests through the Responses API, and parses streamed output.
 - The repository layer bridges streamed OpenAI deltas to persisted `conversation_message` rows only after the final response is complete.
 
 ## Database And Migrations

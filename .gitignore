@@ -32,3 +32,6 @@ dist-ssr
 **/__pycache__/
 *.py[cod]
 .venv
+
+# Local Markdown notes and agent instructions
+*.md

@@ -16,7 +16,6 @@ class Settings(BaseSettings):
 
     openai_api_key: str = ""
     openai_api_url: str = ""
-    openai_default_model: str = "gpt-5.5"
 
     allowed_origins: list[str]
     max_upload_size_bytes: int = 50 * 1024 * 1024

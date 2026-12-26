@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import json
 import uuid
 from typing import Any
@@ -44,6 +45,8 @@ async def _request_json(
         request_options: dict[str, Any] = {}
         if path == "/chat/completions":
             request_options["timeout"] = settings.lite_llm_chat_timeout_seconds
+        elif path == "/models":
+            request_options["timeout"] = 5.0
         response = await http_client.request(
             method,
             _url(path),
@@ -71,6 +74,89 @@ async def list_litellm_models() -> list[str]:
     if not isinstance(models, list):
         raise OpenAIRepositoryError("LiteLLM returned an invalid model list")
     return [item["id"] for item in models if isinstance(item, dict) and isinstance(item.get("id"), str)]
+
+
+def _openai_headers() -> dict[str, str]:
+    if not settings.openai_api_key:
+        raise OpenAIRepositoryError("OPENAI_API_KEY is not configured")
+    return {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {settings.openai_api_key}",
+    }
+
+
+def _openai_url(path: str) -> str:
+    base_url = (settings.openai_api_url or "https://api.openai.com").rstrip("/")
+    if not base_url.endswith("/v1"):
+        base_url = f"{base_url}/v1"
+    return f"{base_url}/{path.lstrip('/')}"
+
+
+async def list_openai_chat_models() -> list[str]:
+    if not settings.openai_api_key:
+        return []
+    unsupported = ("embedding", "audio", "realtime", "transcribe", "tts", "image", "search", "live")
+    available_models: list[str] = []
+    seen_models: set[str] = set()
+    seen_cursors: set[str] = set()
+    cursor: str | None = None
+
+    while True:
+        params: dict[str, str | int] = {"limit": 100}
+        if cursor:
+            params["after"] = cursor
+        try:
+            response = await http_client.request(
+                "GET", _openai_url("models"), headers=_openai_headers(),
+                params=params, timeout=5.0,
+            )
+            response.raise_for_status()
+            data = response.json()
+        except HTTPStatusError as exc:
+            raise OpenAIRepositoryError(
+                f"OpenAI model list returned HTTP {exc.response.status_code}"
+            ) from exc
+        except HTTPError as exc:
+            raise OpenAIRepositoryError(
+                f"OpenAI model list request failed ({type(exc).__name__})"
+            ) from exc
+        except ValueError as exc:
+            raise OpenAIRepositoryError("OpenAI returned invalid model list JSON") from exc
+
+        models = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(models, list):
+            raise OpenAIRepositoryError("OpenAI returned an invalid model list")
+
+        for item in models:
+            if not isinstance(item, dict):
+                continue
+            model_id = item.get("id")
+            if not isinstance(model_id, str) or model_id in seen_models:
+                continue
+            if not (
+                model_id.startswith(("gpt-", "chatgpt-", "o1", "o3", "o4"))
+                or model_id == "chat-latest"
+            ) or any(part in model_id for part in unsupported):
+                continue
+            shutdown_date = item.get("shutdown_date")
+            if shutdown_date:
+                try:
+                    shutdown_at = datetime.fromisoformat(str(shutdown_date).replace("Z", "+00:00"))
+                    if shutdown_at.tzinfo is None:
+                        shutdown_at = shutdown_at.replace(tzinfo=timezone.utc)
+                    if shutdown_at <= datetime.now(timezone.utc):
+                        continue
+                except ValueError:
+                    continue
+            seen_models.add(model_id)
+            available_models.append(f"openai:{model_id}")
+
+        if not data.get("has_more"):
+            return available_models
+        cursor = data.get("last_id")
+        if not isinstance(cursor, str) or cursor in seen_cursors:
+            raise OpenAIRepositoryError("OpenAI returned an invalid model cursor")
+        seen_cursors.add(cursor)
 
 
 async def create_openai_conversation(
@@ -162,6 +248,18 @@ async def delete_openai_conversation_item(
 
 
 async def create_openai_response(*, input: str | list[dict[str, Any]], model: str | None = None, conversation: str | dict[str, Any] | None = None, instructions: str | None = None, metadata: dict[str, Any] | None = None, stream: bool = False, **extra_body: Any) -> dict[str, Any]:
+    selected_model = select_chat_model(model)
+    if selected_model.startswith("openai:"):
+        try:
+            response = await http_client.request(
+                "POST", _openai_url("responses"), headers=_openai_headers(),
+                json={"model": selected_model.removeprefix("openai:"), "input": input, "instructions": instructions},
+                timeout=settings.lite_llm_chat_timeout_seconds,
+            )
+            response.raise_for_status()
+            return response.json()
+        except HTTPError as exc:
+            raise OpenAIRepositoryError("OpenAI response request failed") from exc
     messages: list[dict[str, str]] = []
     if instructions is not None:
         messages.append({"role": "system", "content": instructions})
@@ -189,6 +287,21 @@ async def delete_openai_response(response_id: str) -> dict[str, Any]:
 
 
 async def stream_openai_response(*, input: str | list[dict[str, Any]], model: str | None = None, conversation: str | dict[str, Any] | None = None, instructions: str | None = None, metadata: dict[str, Any] | None = None, **extra_body: Any) -> AsyncIterator[str]:
+    selected_model = select_chat_model(model)
+    if selected_model.startswith("openai:"):
+        try:
+            async with http_client.stream(
+                "POST", _openai_url("responses"), headers=_openai_headers(),
+                json={"model": selected_model.removeprefix("openai:"), "input": input, "instructions": instructions, "stream": True},
+                timeout=settings.lite_llm_chat_timeout_seconds,
+            ) as response:
+                response.raise_for_status()
+                async for line in response.aiter_lines():
+                    if line:
+                        yield line
+        except HTTPError as exc:
+            raise OpenAIRepositoryError("OpenAI streaming request failed") from exc
+        return
     messages: list[dict[str, str]] = []
     if instructions is not None:
         messages.append({"role": "system", "content": instructions})

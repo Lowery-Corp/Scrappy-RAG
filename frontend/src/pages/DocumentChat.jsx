@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthProvider";
 import {
   addFilesToConversation,
   getUserConversations,
+  getUserConversation,
   getConversationMessages,
   createConversationStream,
   deleteConversations,
@@ -56,6 +57,8 @@ const mergeConversationPreviews = (conversations, previousChats) =>
     );
   });
 
+const CHAT_PAGE_SIZE = 50;
+
 export default function DocumentChat() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -66,15 +69,25 @@ export default function DocumentChat() {
   const [userChats, setUserChats] = useState([]);
   const [draftMessage, setDraftMessage] = useState("");
   const [chatModel, setChatModel] = useState("");
-  const [embeddingModel, setEmbeddingModel] = useState("");
   const [messages, setMessages] = useState([]);
+  const [messagesChatId, setMessagesChatId] = useState(null);
+  const [isSending, setIsSending] = useState(false);
+  const [hasMoreChats, setHasMoreChats] = useState(false);
+  const [loadingMoreChats, setLoadingMoreChats] = useState(false);
+  const [initialChatsLoaded, setInitialChatsLoaded] = useState(false);
   const [multipleSelectedChatIds, setMultipleSelectedChatIds] = useState([]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
 
   const activeChatId =
     conversationId && conversationId !== "new" ? conversationId : null;
+  const activeChatIdRef = useRef(activeChatId);
+  activeChatIdRef.current = activeChatId;
 
   const streamingConversationId = useRef(null);
+  const loadedChatCount = useRef(0);
+  const loadingMoreChatsRef = useRef(false);
+  const messagesRequestVersionRef = useRef(0);
+  const sendingRef = useRef(false);
 
   const activeChat = useMemo(() => {
     if (!activeChatId || userChats.length === 0) {
@@ -113,47 +126,53 @@ export default function DocumentChat() {
 
   const handleChatReset = () => {
     setMessages([]);
+    setMessagesChatId(null);
     setSelectedFilesIds([]);
     navigate("/chat/new");
   };
 
   const loadUserConversations = async () => {
     try {
-      const conversations = await getUserConversations();
+      const conversations = await getUserConversations({ limit: CHAT_PAGE_SIZE });
 
       const safeConversations = Array.isArray(conversations)
         ? conversations
         : [];
 
       setUserChats((previousChats) =>
-        mergeConversationPreviews(safeConversations, previousChats),
+        [
+          ...mergeConversationPreviews(safeConversations, previousChats),
+          ...previousChats.filter((chat) =>
+            !safeConversations.some((current) => current.conversation_id === chat.conversation_id),
+          ),
+        ],
       );
-
-      if (conversationId && conversationId !== "new") {
-        const selectedConversation =
-          safeConversations.find(
-            (chat) => chat.conversation_id === conversationId,
-          ) ?? null;
-
-        setSelectedFilesIds(selectedConversation?.relevant_file_ids ?? []);
-
-        if (streamingConversationId.current === conversationId) {
-          return;
-        }
-
-        const conversationMessages = await getConversationMessages(
-          conversationId,
-        );
-
-        setMessages(conversationMessages);
-      updateConversationPreview(conversationId, conversationMessages);
-      } else {
-        setMessages([]);
-        setSelectedFilesIds([]);
-      }
     } catch (error) {
       console.error("Failed to load user conversations:", error);
-      setUserChats([]);
+    }
+  };
+
+  const loadMoreChats = async () => {
+    if (loadingMoreChatsRef.current || !hasMoreChats) return;
+    loadingMoreChatsRef.current = true;
+    setLoadingMoreChats(true);
+    try {
+      const conversations = await getUserConversations({
+        limit: CHAT_PAGE_SIZE,
+        offset: loadedChatCount.current,
+      });
+      const page = Array.isArray(conversations) ? conversations : [];
+      loadedChatCount.current += page.length;
+      setHasMoreChats(page.length === CHAT_PAGE_SIZE);
+      setUserChats((previousChats) => {
+        const knownIds = new Set(previousChats.map((chat) => chat.conversation_id));
+        return [...previousChats, ...page.filter((chat) => !knownIds.has(chat.conversation_id))];
+      });
+    } catch (error) {
+      console.error("Failed to load older chats:", error);
+    } finally {
+      loadingMoreChatsRef.current = false;
+      setLoadingMoreChats(false);
     }
   };
 
@@ -163,7 +182,7 @@ export default function DocumentChat() {
     const loadChatPageData = async () => {
       try {
         const [conversations, user_file_data] = await Promise.all([
-          getUserConversations(),
+          getUserConversations({ limit: CHAT_PAGE_SIZE }),
           getUserFiles(),
         ]);
 
@@ -175,44 +194,26 @@ export default function DocumentChat() {
           ? conversations
           : [];
 
+        loadedChatCount.current = safeConversations.length;
+        setHasMoreChats(safeConversations.length === CHAT_PAGE_SIZE);
         setUserChats((previousChats) =>
-          mergeConversationPreviews(safeConversations, previousChats),
+          [
+            ...mergeConversationPreviews(safeConversations, previousChats),
+            ...previousChats.filter((chat) =>
+              !safeConversations.some((current) => current.conversation_id === chat.conversation_id),
+            ),
+          ],
         );
-        const userFiles = user_file_data.files
+        setInitialChatsLoaded(true);
+        const userFiles = user_file_data.files;
         setUserFiles(Array.isArray(userFiles) ? userFiles : []);
-
-        if (conversationId && conversationId !== "new") {
-          if (streamingConversationId.current === conversationId) {
-            return;
-          }
-
-          const selectedConversation =
-            safeConversations.find(
-              (chat) => chat.conversation_id === conversationId,
-            ) ?? null;
-          const conversationMessages = await getConversationMessages(
-            conversationId,
-          );
-
-          if (shouldIgnore) {
-            return;
-          }
-
-          setSelectedFilesIds(selectedConversation?.relevant_file_ids ?? []);
-          setMessages(conversationMessages);
-          updateConversationPreview(conversationId, conversationMessages);
-        } else {
-          setMessages([]);
-          setSelectedFilesIds([]);
-        }
       } catch (error) {
         if (shouldIgnore) {
           return;
         }
 
         console.error("Failed to load chat page data:", error);
-        setUserChats([]);
-        setUserFiles([]);
+        setInitialChatsLoaded(true);
       }
     };
 
@@ -221,7 +222,60 @@ export default function DocumentChat() {
     return () => {
       shouldIgnore = true;
     };
-  }, [conversationId]);
+  }, []);
+
+  useEffect(() => {
+    if (!initialChatsLoaded || !activeChatId || activeChat) return;
+    let shouldIgnore = false;
+    getUserConversation(activeChatId)
+      .then((conversation) => {
+        if (shouldIgnore) return;
+        setUserChats((previousChats) => [
+          ...previousChats,
+          conversation,
+        ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
+      })
+      .catch((error) => {
+        if (!shouldIgnore) console.error("Failed to load conversation:", error);
+      });
+    return () => { shouldIgnore = true; };
+  }, [initialChatsLoaded, activeChatId, activeChat]);
+
+  useEffect(() => {
+    if (!activeChatId) {
+      setSelectedFilesIds([]);
+      return;
+    }
+    if (activeChat) {
+      setSelectedFilesIds(activeChat.relevant_file_ids ?? []);
+    }
+  }, [activeChatId, activeChat]);
+
+  useEffect(() => {
+    let shouldIgnore = false;
+    if (activeChatId && streamingConversationId.current === activeChatId) return;
+    const requestVersion = ++messagesRequestVersionRef.current;
+    if (!activeChatId) {
+      setMessages([]);
+      setMessagesChatId(null);
+      return;
+    }
+
+    setMessages([]);
+    setMessagesChatId(activeChatId);
+    getConversationMessages(activeChatId)
+      .then((conversationMessages) => {
+        if (shouldIgnore || requestVersion !== messagesRequestVersionRef.current) return;
+        setMessages(conversationMessages);
+        updateConversationPreview(activeChatId, conversationMessages);
+      })
+      .catch((error) => {
+        if (!shouldIgnore && requestVersion === messagesRequestVersionRef.current) {
+          console.error("Failed to load conversation messages:", error);
+        }
+      });
+    return () => { shouldIgnore = true; };
+  }, [activeChatId]);
 
   const handleConversionSync = async () => {
     await loadUserConversations();
@@ -235,9 +289,11 @@ export default function DocumentChat() {
     //   return;
     // }
 
-    if (!trimmedMessage) {
+    if (!trimmedMessage || !chatModel || sendingRef.current) {
       return;
     }
+    sendingRef.current = true;
+    setIsSending(true);
 
     const optimisticUserMessage = createOptimisticMessage({
       messageText: trimmedMessage,
@@ -249,8 +305,13 @@ export default function DocumentChat() {
       senderIsAgent: true,
       isLoading: true,
     });
+    let targetChatId = activeChatId;
+    const requestVersion = ++messagesRequestVersionRef.current;
+    const isCurrentChat = () =>
+      targetChatId === activeChatIdRef.current && requestVersion === messagesRequestVersionRef.current;
 
     const appendAgentDelta = ({ text }) => {
+      if (!isCurrentChat()) return;
       setMessages((previousMessages) =>
         previousMessages.map((message) =>
           message.id === optimisticAgentMessage.id
@@ -265,14 +326,15 @@ export default function DocumentChat() {
     };
 
     const replaceAgentMessage = (agentMessage) => {
-      setMessages((previousMessages) =>
-        previousMessages.map((message) =>
-          message.id === optimisticAgentMessage.id ? agentMessage : message,
-        ),
-      );
+      if (isCurrentChat()) {
+        setMessages((previousMessages) =>
+          previousMessages.map((message) =>
+            message.id === optimisticAgentMessage.id ? agentMessage : message,
+          ),
+        );
+      }
 
-      const targetConversationId =
-        activeChatId ?? streamingConversationId.current;
+      const targetConversationId = targetChatId;
       const preview = agentMessage?.message_text?.trim();
 
       if (targetConversationId && preview) {
@@ -287,6 +349,7 @@ export default function DocumentChat() {
     };
 
     const showAgentError = (error) => {
+      if (!isCurrentChat()) return;
       setMessages((previousMessages) =>
         previousMessages.map((message) =>
           message.id === optimisticAgentMessage.id
@@ -301,8 +364,9 @@ export default function DocumentChat() {
     };
 
     setDraftMessage("");
+    setMessagesChatId(activeChatId);
     setMessages((previousMessages) => [
-      ...previousMessages,
+      ...(messagesChatId === activeChatId ? previousMessages : []),
       optimisticUserMessage,
       optimisticAgentMessage,
     ]);
@@ -327,11 +391,11 @@ export default function DocumentChat() {
             },
             relevant_file_ids: selectedFileIds,
             chat_model: chatModel || undefined,
-            embedding_model: embeddingModel || undefined,
           },
           {
             conversation: (conversation) => {
-              streamingConversationId.current = conversation.conversation_id;
+              const stillOnNewChat = isCurrentChat();
+              targetChatId = conversation.conversation_id;
 
               setUserChats((previousChats) => [
                 withConversationPreview(conversation, trimmedMessage),
@@ -341,24 +405,29 @@ export default function DocumentChat() {
                 ),
               ]);
 
-              setMessages([
-                ...(conversation.conversation_messages ?? []),
-                optimisticAgentMessage,
-              ]);
-
-              navigate(`/chat/${conversation.conversation_id}`, {
-                replace: true,
-              });
+              if (stillOnNewChat) {
+                streamingConversationId.current = conversation.conversation_id;
+                setMessagesChatId(conversation.conversation_id);
+                setMessages([
+                  ...(conversation.conversation_messages ?? []),
+                  optimisticAgentMessage,
+                ]);
+                navigate(`/chat/${conversation.conversation_id}`, { replace: true });
+              }
             },
             delta: appendAgentDelta,
             message: replaceAgentMessage,
             done: () => {
-              streamingConversationId.current = null;
+              if (streamingConversationId.current === targetChatId) {
+                streamingConversationId.current = null;
+              }
             },
           },
         );
       } catch (error) {
-        streamingConversationId.current = null;
+        if (streamingConversationId.current === targetChatId) {
+          streamingConversationId.current = null;
+        }
         console.error("Failed to send message:", error);
         showAgentError(error);
       }
@@ -370,17 +439,18 @@ export default function DocumentChat() {
             message_text: trimmedMessage,
             sender_is_agent: false,
             chat_model: chatModel || undefined,
-            embedding_model: embeddingModel || undefined,
           },
           {
             user_message: (createdUserMessage) => {
-              setMessages((previousMessages) =>
-                previousMessages.map((message) =>
-                  message.id === optimisticUserMessage.id
-                    ? createdUserMessage
-                    : message,
-                ),
-              );
+              if (isCurrentChat()) {
+                setMessages((previousMessages) =>
+                  previousMessages.map((message) =>
+                    message.id === optimisticUserMessage.id
+                      ? createdUserMessage
+                      : message,
+                  ),
+                );
+              }
 
               const preview = createdUserMessage?.message_text?.trim();
 
@@ -405,6 +475,8 @@ export default function DocumentChat() {
         showAgentError(error);
       }
     }
+    sendingRef.current = false;
+    setIsSending(false);
   };
 
   const handleSubmit = (event) => {
@@ -425,39 +497,26 @@ export default function DocumentChat() {
   };
 
   const deleteChat = (conversationIds) => {
-    setUserChats((previousChats) =>
-      previousChats.filter(
-        (chat) => !conversationIds.includes(chat.conversation_id),
-      ),
-    );
-
     deleteConversations(conversationIds)
       .then(() => {
-        handleChatReset();
+        if (activeChatIdRef.current && conversationIds.includes(activeChatIdRef.current)) {
+          handleChatReset();
+        }
+        loadedChatCount.current = Math.max(0, loadedChatCount.current - conversationIds.length);
+        setUserChats((previousChats) =>
+          previousChats.filter((chat) => !conversationIds.includes(chat.conversation_id)),
+        );
+        setMultipleSelectedChatIds((selectedIds) =>
+          selectedIds.filter((id) => !conversationIds.includes(id)),
+        );
       })
       .catch((error) => {
         console.error("Failed to delete conversations:", error);
-        loadUserConversations();
       });
   };
 
-  const handleSelectChat = async (conversationId) => {
-    const selectedChat =
-      userChats.find((chat) => chat.conversation_id === conversationId) ??
-      null;
-
-    setSelectedFilesIds(selectedChat?.relevant_file_ids ?? []);
-
+  const handleSelectChat = (conversationId) => {
     navigate(`/chat/${conversationId}`);
-
-    try {
-      const conversationMessages = await getConversationMessages(conversationId);
-      setMessages(conversationMessages);
-      updateConversationPreview(conversationId, conversationMessages);
-    } catch (error) {
-      console.error("Failed to load conversation messages:", error);
-      setMessages([]);
-    }
   };
 
   const updateChatFiles = async (conversationId, fileId) => {
@@ -547,6 +606,9 @@ export default function DocumentChat() {
           multipleSelectedChatIds={multipleSelectedChatIds}
           multiSelectMode={multiSelectMode}
           setMultiSelectMode={setMultiSelectMode}
+          hasMoreChats={hasMoreChats}
+          loadingMoreChats={loadingMoreChats}
+          onLoadMoreChats={loadMoreChats}
         />
 
         <section className="flex h-[calc(100vh-6rem)] min-h-[480px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:h-[calc(100vh-4.25rem)] lg:min-w-0 lg:rounded-none lg:border-y-0 lg:shadow-none">
@@ -556,19 +618,19 @@ export default function DocumentChat() {
           />
 
           <ChatThread
-            messages={messages}
+            messages={messagesChatId === activeChatId ? messages : []}
             username={user?.username ?? "your account"}
           />
 
           <div className="flex flex-wrap gap-3 border-t border-slate-200 px-3 py-2 dark:border-slate-800">
             <ModelSelector kind="chat" value={chatModel} onChange={setChatModel} />
-            <ModelSelector kind="embedding" value={embeddingModel} onChange={setEmbeddingModel} />
           </div>
 
           <ChatComposer
             value={draftMessage}
             onChange={setDraftMessage}
             onSubmit={handleSubmit}
+            disabled={isSending || !chatModel}
           />
         </section>
 

@@ -416,34 +416,26 @@ async def _build_relevant_file_instructions(
         files_query = files_query.where(UserFile.file_id.in_(relevant_file_ids))
     user_files = list(await session.scalars(files_query))
 
-    if relevant_file_ids:
-        for user_file in user_files:
-            if user_file.embedding_model and canonical_embedding_model(user_file.embedding_model) != embedding_model:
-                raise OpenAIRepositoryError(
-                    f"{user_file.original_filename} was indexed with {user_file.embedding_model}. "
-                    "Select that embedding model to search this file."
-                )
-    else:
-        user_files = [
-            user_file for user_file in user_files
-            if not user_file.embedding_model or canonical_embedding_model(user_file.embedding_model) == embedding_model
-        ]
-
     excerpts: list[str] = []
-    if user_files:
-        embedding = await create_llm_embedding(message_text, model=embedding_model)
+    files_by_model: dict[str, list[UserFile]] = {}
+    for user_file in user_files:
+        model = canonical_embedding_model(user_file.embedding_model or embedding_model)
+        files_by_model.setdefault(model, []).append(user_file)
+
+    for model, model_files in files_by_model.items():
+        embedding = await create_llm_embedding(message_text, model=model)
         chunks = await list_file_chunks(
             session=session,
-            file_ids=[user_file.file_id for user_file in user_files],
+            file_ids=[user_file.file_id for user_file in model_files],
             embedding_status="complete",
             embedding=embedding,
             limit=MAX_RETRIEVED_CHUNKS,
         )
-        file_names = {user_file.file_id: user_file.original_filename for user_file in user_files}
-        excerpts = [
+        file_names = {user_file.file_id: user_file.original_filename for user_file in model_files}
+        excerpts.extend(
             f"File: {file_names[chunk.file_id]}, chunk {chunk.chunk_index}\n{chunk.chunk_text}"
             for chunk in chunks
-        ]
+        )
 
     context = "\n\n".join(excerpts) if excerpts else "No document excerpts were retrieved."
     return f"{LLM_INSTRUCTIONS_PATH}\n\nRetrieved document excerpts:\n{context}"
