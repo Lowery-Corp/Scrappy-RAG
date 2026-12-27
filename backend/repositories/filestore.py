@@ -1,5 +1,6 @@
-import uuid
 import logging
+import mimetypes
+import uuid
 from datetime import datetime, timezone
 from fastapi import UploadFile
 from pathlib import PurePosixPath
@@ -18,14 +19,14 @@ from repositories.minio import (
     create_bucket,
     create_folder_in_minio,
     delete_path_from_minio,
-    get_bucket_structure,
+    get_bucket_inventory,
     rename_path_in_minio,
     upload_file_to_minio,
     object_exists_in_minio,
     copy_file_in_minio,
 )
 from repositories.file_job import update_file_job
-from repositories.user_file import get_user_files, delete_user_file
+from repositories.user_file import get_user_files
 from repositories.task_queue import TaskQueueError, enqueue_file_ingestion_task
 from core.config import settings
 from core.errors import StorageOperationError
@@ -87,17 +88,43 @@ async def get_user_bucketstore(user_id: uuid.UUID, session: AsyncSession) -> Use
 
 
 async def sync_user_bucketstore(user_id: uuid.UUID, session: AsyncSession) -> dict[str, str | bool]:
-    user_bucket_store = await get_user_bucketstore(user_id=user_id, session=session)
+    await get_user_bucketstore(user_id=user_id, session=session)
 
-    new_bucket_structure = await get_bucket_structure(bucket_name=f"user-{user_id}-bucket")
-
-    updated_user_bucketstore = await update_user_bucketstore(
-        user_id=user_id,
-        bucket_structure=new_bucket_structure,
-        session=session,
-    )
-    if updated_user_bucketstore is None:
-        raise StorageOperationError(f"Failed to update UserFileStore for user ID {user_id}")
+    try:
+        locked_store = await session.scalar(
+            select(UserFileStore).where(UserFileStore.user_id == user_id)
+            .with_for_update().execution_options(populate_existing=True)
+        )
+        if locked_store is None:
+            raise StorageOperationError(f"Failed to update UserFileStore for user ID {user_id}")
+        new_bucket_structure, objects = await get_bucket_inventory(locked_store.bucket_name)
+        existing_files = (await session.scalars(
+            select(UserFile).where(UserFile.user_id == user_id)
+        )).all()
+        existing_by_key = {item.storage_key: item for item in existing_files}
+        for obj in objects:
+            key = obj.object_name
+            existing = existing_by_key.get(key)
+            if existing is not None and existing.status != "deleted":
+                continue
+            if existing is not None:
+                await session.delete(existing)
+                await session.flush()
+            session.add(UserFile(
+                file_id=uuid.uuid4(),
+                user_id=user_id,
+                original_filename=PurePosixPath(key).name,
+                storage_key=key,
+                mime_type=mimetypes.guess_type(key)[0],
+                file_size_bytes=obj.size,
+                status="uploaded",
+                uploaded_at=obj.last_modified or datetime.now(timezone.utc),
+            ))
+        locked_store.bucket_structure = new_bucket_structure
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
 
     await app_cache.invalidate_user(user_id)
     await app_cache.invalidate_admin()
@@ -232,16 +259,35 @@ async def add_file_to_bucketstore(
     promoted = False
 
     try:
+        if await object_exists_in_minio(bucket_name, storage_key):
+            await session.rollback()
+            return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
+
+        await file.seek(0)
+        upload_result = await upload_file_to_minio(
+            bucket_name=bucket_name,
+            file_path=staging_key,
+            file_data=file.file,
+            content_length=file.size,
+        )
+        if not upload_result.get("ok"):
+            raise StorageOperationError("Failed to stage file in object storage")
+        staged = True
+
+        locked_store = await session.scalar(
+            select(UserFileStore).where(UserFileStore.user_id == user_id)
+            .with_for_update().execution_options(populate_existing=True)
+        )
+        if locked_store is None:
+            raise StorageOperationError("User filestore is missing")
         existing_file = await session.scalar(
             select(UserFile).where(
                 UserFile.user_id == user_id, UserFile.storage_key == storage_key,
             ).with_for_update()
         )
-        if existing_file is not None and existing_file.status != "deleted":
-            await session.rollback()
-            return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
         if await object_exists_in_minio(bucket_name, storage_key):
             await session.rollback()
+            await delete_path_from_minio(bucket_name=bucket_name, path=staging_key)
             return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
         if existing_file is not None:
             await session.delete(existing_file)
@@ -265,38 +311,27 @@ async def add_file_to_bucketstore(
             max_attempts=3,
         )
         new_file_job = FileJob(job_id=uuid.uuid4(), **file_job_data.model_dump())
-        session.add_all([new_user_file, new_file_job])
+        session.add(new_user_file)
+        await session.flush()
+        session.add(new_file_job)
         await session.flush()
 
-        await file.seek(0)
-        upload_result = await upload_file_to_minio(
-            bucket_name=bucket_name,
-            file_path=staging_key,
-            file_data=file.file,
-            content_length=file.size,
-        )
-        if not upload_result.get("ok"):
-            raise StorageOperationError("Failed to stage file in object storage")
-        staged = True
         await copy_file_in_minio(bucket_name, staging_key, storage_key)
         promoted = True
 
-        locked_store = await session.scalar(
-            select(UserFileStore).where(UserFileStore.user_id == user_id).with_for_update()
-        )
-        if locked_store is None:
-            raise StorageOperationError("User filestore is missing")
         locked_store.bucket_structure = change_bucket_structure(
             locked_store.bucket_structure or {}, "add", storage_key,
         )
         await session.commit()
-    except IntegrityError:
+    except IntegrityError as exc:
         await session.rollback()
         if promoted:
             await delete_path_from_minio(bucket_name=bucket_name, path=storage_key)
         if staged:
             await delete_path_from_minio(bucket_name=bucket_name, path=staging_key)
-        return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
+        if getattr(exc.orig, "sqlstate", None) == "23505":
+            return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
+        raise
     except Exception:
         await session.rollback()
         if promoted:
@@ -438,15 +473,36 @@ async def download_file_from_bucketstore(user_id: str, file_path: str, session: 
 
 async def delete_file_from_bucketstore(user_id: uuid.UUID, file_path: str, session: AsyncSession) -> dict[str, Any]:
     storage_key = f"home/{file_path.strip('/')}".replace("//", "/")
-    delete_file_from_minio_status = await delete_path_from_minio(
-        bucket_name=f"user-{user_id}-bucket",
-        path=storage_key,
-    )
-    if not delete_file_from_minio_status.get("ok"):
-        raise StorageOperationError("Failed to delete file from object storage")
+    try:
+        store = await session.scalar(
+            select(UserFileStore).where(UserFileStore.user_id == user_id)
+            .with_for_update().execution_options(populate_existing=True)
+        )
+        if store is None:
+            raise StorageOperationError("User filestore is missing")
+        await session.scalar(
+            select(UserFile).where(
+                UserFile.user_id == user_id, UserFile.storage_key == storage_key,
+            ).with_for_update()
+        )
+        deletion = await delete_path_from_minio(
+            bucket_name=store.bucket_name, path=storage_key,
+        )
+        if not deletion.get("ok"):
+            raise StorageOperationError("Failed to delete file from object storage")
+        await session.execute(delete(UserFile).where(
+            UserFile.user_id == user_id, UserFile.storage_key == storage_key,
+        ))
+        store.bucket_structure = change_bucket_structure(
+            store.bucket_structure or {}, "remove", storage_key,
+        )
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
 
-    await delete_user_file(user_id=user_id, storage_key=storage_key, session=session)
-    await change_user_bucketstore_structure(user_id, session, "remove", storage_key)
+    await app_cache.invalidate_user(user_id)
+    await app_cache.invalidate_admin()
 
     return {"ok": True}
 

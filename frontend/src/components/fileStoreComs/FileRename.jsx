@@ -35,9 +35,9 @@ export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4 backdrop-blur-sm" onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="rename-title" className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-orange-600 dark:text-orange-300">File store</p>
-        <h2 id="rename-title" className="mb-5 mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-cream">
+      <div role="dialog" aria-modal="true" aria-labelledby="rename-title" className="w-full max-w-md rounded-xl border border-cream-line/60 bg-zinc-900 p-6 shadow-2xl sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">File store</p>
+        <h2 id="rename-title" className="mb-6 mt-3 text-2xl font-semibold tracking-tight text-cream">
           Rename {renameTarget?.type === "folder" ? "Folder" : "File"}
         </h2>
         <input
@@ -45,23 +45,23 @@ export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream"
+          className="h-12 w-full rounded-lg border border-cream-line/60 bg-zinc-950 px-4 text-sm text-cream focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           autoFocus
         />
-        {error && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
         <div className="mt-5 flex gap-3">
           <button
             onClick={handleClose}
             disabled={pending}
-            className="h-11 flex-1 rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-cream-muted dark:hover:bg-zinc-800"
+            className="h-11 flex-1 rounded-lg border border-cream-line/60 px-4 text-sm font-semibold text-cream-muted transition hover:bg-cream-surface"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={!newName.trim() || pending}
-            className="h-11 flex-1 rounded-xl bg-orange-700 px-4 text-sm font-semibold text-white transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-11 flex-1 rounded-lg bg-orange-700 px-4 text-sm font-semibold text-white transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Rename
           </button>

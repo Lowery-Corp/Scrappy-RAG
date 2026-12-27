@@ -25,27 +25,40 @@ def get_minio_client() -> Minio:
     )
 
 
-async def get_bucket_structure(bucket_name: str) -> dict[str, Any]:
+async def get_bucket_inventory(bucket_name: str) -> tuple[dict[str, Any], list[Any]]:
     minio_client = get_minio_client()
 
     objects = await asyncio.to_thread(
         lambda: list(minio_client.list_objects(bucket_name, recursive=True))
     )
     structure: dict[str, Any] = {}
+    files: list[Any] = []
 
     for obj in objects:
-        if not obj.object_name or obj.object_name.startswith("home/.scrappy-staging/"):
+        name = obj.object_name
+        if not name or name.startswith("home/.scrappy-staging/"):
             continue
 
-        parts = obj.object_name.split("/")
+        is_folder = name.endswith("/")
+        parts = name.strip("/").split("/")
         current_level = structure
 
         for part in parts[:-1]:
             current_level = current_level.setdefault(part, {})
 
-        current_level[parts[-1]] = None
+        if is_folder:
+            current_level.setdefault(parts[-1], {})
+        else:
+            current_level[parts[-1]] = None
+            if name.startswith("home/"):
+                files.append(obj)
 
-    return structure["home"] if "home" in structure else structure
+    return structure.get("home", structure), files
+
+
+async def get_bucket_structure(bucket_name: str) -> dict[str, Any]:
+    structure, _ = await get_bucket_inventory(bucket_name)
+    return structure
 
 
 async def create_bucket(bucket_name: str) -> dict[str, Any]:

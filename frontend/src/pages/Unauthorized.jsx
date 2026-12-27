@@ -1,11 +1,18 @@
+import { Link } from "react-router";
+
 export default function Unauthorized() {
   return (
-    <div className="flex min-h-[calc(100vh-4.25rem)] items-center justify-center bg-zinc-50 px-4 dark:bg-zinc-950">
-      <div className="max-w-md rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-xl text-amber-600 dark:bg-amber-500/10 dark:text-amber-300">!</div>
-        <h1 className="mt-5 text-2xl font-bold tracking-tight text-zinc-950 dark:text-cream">Access restricted</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-cream-muted/80">You do not have permission to view this page.</p>
-      </div>
+    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-950">
+      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">Account access</p>
+        <h1 className="mt-5 max-w-3xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-cream sm:text-5xl lg:text-6xl">Access restricted</h1>
+        <p className="mt-6 max-w-xl text-base leading-7 text-cream-muted sm:text-lg sm:leading-8">You do not have permission to view this page.</p>
+        <div className="mt-10 border-t border-cream-line/50 pt-6">
+          <Link to="/about" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-cream-line/60 px-5 py-3 text-sm font-semibold text-cream transition hover:border-orange-500 hover:bg-cream-surface/40">
+            Return to About <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

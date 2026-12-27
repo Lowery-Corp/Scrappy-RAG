@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
+import AuthPageFrame from "../components/auth/AuthPageFrame";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -28,20 +29,11 @@ export default function Login() {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4.25rem)] items-center justify-center overflow-hidden bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
-      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-orange-300/30 blur-3xl dark:bg-orange-700/10" />
-      <div className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-orange-300/25 blur-3xl dark:bg-orange-700/10" />
-      <div className="relative w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 shadow-xl shadow-zinc-900/5 sm:p-10 dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mb-8">
-          <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-lg bg-orange-500 text-lg font-black text-zinc-950 shadow-sm shadow-orange-500/20">S</div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-cream">
-            Welcome back
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-cream-muted/80">
-            Sign in to continue to your workspace.
-          </p>
-        </div>
-
+    <AuthPageFrame
+      title="Welcome back"
+      description="Your files, processing updates, and conversations are ready when you are. Sign in to pick up where you left off."
+      formTitle="Sign in to Scrappy"
+    >
         <form onSubmit={handleSubmit} className="space-y-5">
           {error && (
             <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300">
@@ -63,7 +55,7 @@ export default function Login() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream dark:focus:bg-zinc-800"
+              className="h-12 w-full rounded-lg border border-cream-line/60 bg-zinc-950 px-4 text-sm text-cream placeholder:text-cream-muted/60 transition focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
               placeholder="Enter your username"
             />
           </div>
@@ -82,7 +74,7 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream dark:focus:bg-zinc-800"
+              className="h-12 w-full rounded-lg border border-cream-line/60 bg-zinc-950 px-4 text-sm text-cream placeholder:text-cream-muted/60 transition focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
               placeholder="Enter your password"
             />
           </div>
@@ -90,13 +82,13 @@ export default function Login() {
           <button
             type="submit"
             disabled={isLoading}
-            className="h-12 w-full rounded-xl bg-orange-700 px-4 text-sm font-semibold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-12 w-full rounded-lg bg-orange-700 px-4 text-sm font-semibold text-white transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? "Signing in…" : "Sign in"}
           </button>
         </form>
 
-        <div className="mt-7 border-t border-zinc-100 pt-6 text-center dark:border-zinc-800">
+        <div className="mt-7 border-t border-cream-line/40 pt-6 text-center">
           <p className="text-sm text-zinc-500 dark:text-cream-muted/80">
             Don't have an account?{" "}
             <Link
@@ -107,7 +99,6 @@ export default function Login() {
             </Link>
           </p>
         </div>
-      </div>
-    </div>
+    </AuthPageFrame>
   );
 }

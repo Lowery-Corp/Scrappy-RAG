@@ -253,6 +253,56 @@ try {
     await guestPage.close();
   });
 
+  await check("account and access pages follow the About layout at mobile and desktop widths", async () => {
+    const guest = fixture(); guest.authenticated = false;
+    const { page, errors } = await setup(browser, guest);
+    for (const [route, heading, screenshot] of [
+      ["/user/login", "Welcome back", "/tmp/scrappy-login-editorial.png"],
+      ["/user/create", "Create your account", "/tmp/scrappy-register-editorial.png"],
+    ]) {
+      await page.goto(`${base}${route}`);
+      await page.getByRole("heading", { level: 1, name: heading }).waitFor();
+      await page.screenshot({ path: screenshot, fullPage: true });
+      for (const width of [320, 390, 768]) {
+        await page.setViewportSize({ width, height: 844 });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        assert.ok(overflow <= 1, `${route} overflows at ${width}px by ${overflow}px`);
+        if (width === 390) await page.screenshot({ path: screenshot.replace(".png", "-mobile.png"), fullPage: true });
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    const signedIn = fixture();
+    const { page: accessPage, errors: accessErrors } = await setup(browser, signedIn);
+    await accessPage.goto(`${base}/auth/admin`);
+    await accessPage.getByRole("heading", { level: 1, name: "Admin workspace" }).waitFor();
+    await accessPage.screenshot({ path: "/tmp/scrappy-admin-editorial.png", fullPage: true });
+    await accessPage.goto(`${base}/unauthorized`);
+    await accessPage.getByRole("heading", { level: 1, name: "Access restricted" }).waitFor();
+    await accessPage.getByRole("link", { name: /Return to About/ }).waitFor();
+    assert.deepEqual(accessErrors, []);
+    await accessPage.close();
+  });
+
+  await check("file store and chat layouts fit small and medium screens", async () => {
+    const state = fixture();
+    const { page, errors } = await setup(browser, state, { width: 320, height: 844 });
+    for (const [route, heading] of [["/store", "File store"], ["/chat/new", "New Conversation"]]) {
+      await page.goto(`${base}${route}`);
+      await page.getByRole("heading", { level: 1, name: heading }).waitFor();
+      for (const width of [320, 390, 768, 1024]) {
+        await page.setViewportSize({ width, height: 844 });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        assert.ok(overflow <= 1, `${route} overflows at ${width}px by ${overflow}px`);
+      }
+      await page.setViewportSize({ width: 320, height: 844 });
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
   await check("mobile navigation, protected route, and login", async () => {
     const state = fixture(); state.authenticated = false;
     const { page, errors } = await setup(browser, state, { width: 390, height: 844 });

@@ -153,7 +153,7 @@ export default function ChatSidebar({
   };
 
   return (
-    <aside aria-label="Chats sidebar" className={`flex w-full flex-col rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:h-[calc(100vh-4.25rem)] lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-l-0 lg:shadow-none ${collapsed ? "lg:w-14" : "lg:w-80"}`}>
+    <aside aria-label="Chats sidebar" className={`flex w-full flex-col rounded-xl border border-cream-line/40 bg-zinc-900/60 lg:h-[calc(100vh-4.25rem)] lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-l-0 ${collapsed ? "lg:w-14" : "lg:w-80"}`}>
       {collapsed ? (
         <div className="flex items-center gap-2 p-2 lg:flex-col">
           <button type="button" onClick={onToggleCollapsed} aria-label="Expand chats sidebar" aria-expanded="false" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-lg font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-cream-muted dark:hover:bg-zinc-800">
@@ -166,13 +166,13 @@ export default function ChatSidebar({
         </div>
       ) : (
       <>
-      <div className="border-b border-zinc-200 p-4 text-left dark:border-zinc-800">
+      <div className="border-b border-cream-line/40 p-4 text-left">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-orange-600 dark:text-orange-300">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-orange-300">
               Document Chat
             </p>
-            <h2 className="m-0 text-xl font-bold tracking-tight text-zinc-950 dark:text-cream">
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-cream">
               Chats
             </h2>
           </div>
@@ -198,7 +198,7 @@ export default function ChatSidebar({
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search loaded chats"
-            className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-cream dark:focus:bg-zinc-950"
+            className="h-10 w-full rounded-lg border border-cream-line/50 bg-zinc-950 px-3 text-sm text-cream outline-none transition placeholder:text-cream-muted/60 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10"
           />
         </label>
 
@@ -270,8 +270,8 @@ export default function ChatSidebar({
               key={chatId}
               className={`group min-w-56 rounded-md border px-2 py-1.5 text-left transition-colors lg:min-w-0 ${
                 isActive
-                  ? "border-orange-300 border-l-2 border-l-orange-600 bg-orange-50 dark:border-orange-700/60 dark:border-l-orange-500 dark:bg-orange-500/10"
-                  : "border-transparent bg-transparent hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+                  ? "border-orange-700/60 border-l-2 border-l-orange-500 bg-orange-500/10"
+                  : "border-transparent bg-transparent hover:bg-cream-surface/30"
               } ${
                 isSelected
                   ? "ring-2 ring-red-400 dark:ring-red-500"

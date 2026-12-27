@@ -19,33 +19,33 @@ export default function FileDisplay({
 
     switch (ext) {
       case "pdf":
-        return "📄";
+        return "PDF";
       case "doc":
       case "docx":
-        return "📝";
+        return "DOC";
       case "xls":
       case "xlsx":
-        return "📊";
+        return "XLS";
       case "ppt":
       case "pptx":
-        return "📈";
+        return "PPT";
       case "jpg":
       case "jpeg":
       case "png":
       case "gif":
-        return "🖼️";
+        return "IMG";
       case "mp4":
       case "avi":
       case "mov":
-        return "🎬";
+        return "VID";
       case "mp3":
       case "wav":
-        return "🎵";
+        return "AUD";
       case "zip":
       case "rar":
-        return "📦";
+        return "ZIP";
       default:
-        return "📄";
+        return "FILE";
     }
   };
 
@@ -85,7 +85,7 @@ export default function FileDisplay({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/5 transition-all dark:border-zinc-800 dark:bg-zinc-900 ${
+      className={`relative overflow-hidden border-y border-cream-line/40 bg-zinc-900/30 transition-all ${
         isDragOver
           ? "ring-2 ring-orange-500 bg-orange-50 dark:bg-orange-900/10"
           : ""
@@ -105,17 +105,17 @@ export default function FileDisplay({
 
       {items.length === 0 ? (
         <div className="px-4 py-16 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-2xl text-orange-600 dark:bg-orange-500/10 dark:text-orange-300">⌁</div>
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-cream">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Empty folder</p>
+          <h3 className="mt-3 text-2xl font-semibold tracking-tight text-cream">
             This folder is empty
           </h3>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500 dark:text-cream-muted/80">
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-cream-muted">
             Upload a document or create a folder to start organizing your workspace.
           </p>
         </div>
       ) : (
         <div>
-          <div className="hidden grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_44px] items-center border-b border-zinc-200 bg-zinc-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 md:grid dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-cream-muted/80">
+          <div className="hidden grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_70px] items-center border-b border-cream-line/40 bg-zinc-900/60 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-cream-muted md:grid">
             <div />
             <div>Name</div>
             <div>Size</div>
@@ -135,11 +135,11 @@ export default function FileDisplay({
             return (
               <div
                 key={item.id}
-                className={`group grid grid-cols-[32px_minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 transition md:grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_44px] md:grid-rows-1 md:gap-0 md:py-3 ${
+                className={`group grid grid-cols-[32px_minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center gap-x-3 gap-y-1 px-4 py-4 transition md:grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_70px] md:grid-rows-1 md:gap-0 ${
                   isSelected
                     ? "bg-orange-50/70 dark:bg-orange-500/10"
-                    : "bg-white hover:bg-zinc-50 dark:bg-zinc-900 dark:hover:bg-zinc-800/70"
-                } ${!isLast ? "border-b border-zinc-100 dark:border-zinc-800" : ""} ${
+                    : "hover:bg-cream-surface/30"
+                } ${!isLast ? "border-b border-cream-line/30" : ""} ${
                   isLoading ? "opacity-70" : ""
                 }`}
               >
@@ -160,8 +160,8 @@ export default function FileDisplay({
                     isFolder ? "cursor-pointer" : "cursor-default"
                   }`}
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-base dark:bg-zinc-800">
-                    {isFolder ? "▰" : getFileIcon(item.name)}
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-cream-surface/80 text-[9px] font-bold tracking-tight text-cream-muted">
+                    {isFolder ? "DIR" : getFileIcon(item.name)}
                   </div>
 
                   <div className="min-w-0">
@@ -208,10 +208,10 @@ export default function FileDisplay({
                         e.stopPropagation();
                         onStartRename(item);
                       }}
-                      className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-orange-600 md:opacity-0 md:group-hover:opacity-100 dark:hover:bg-zinc-800"
+                      className="rounded-lg px-2 py-1 text-xs font-medium text-cream-muted transition hover:bg-cream-surface hover:text-orange-300 md:opacity-0 md:group-hover:opacity-100"
                       aria-label={`Rename ${item.name}`}
                     >
-                      ✏️
+                      Rename
                     </button>
                   ) : null}
                 </div>

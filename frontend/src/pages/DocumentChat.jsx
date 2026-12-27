@@ -558,14 +558,14 @@ export default function DocumentChat() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-50 dark:bg-zinc-950">
+    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-950">
       <PopupBanner />
       {chatPageError && (
-        <div role="alert" className="mx-3 mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mx-3 mt-3 rounded-lg border border-rose-900/70 bg-rose-950/30 p-3 text-sm text-rose-300">
           {chatPageError} <button type="button" className="underline" onClick={() => setRetryChatPage((value) => value + 1)}>Retry</button>
         </div>
       )}
-      <div className="mx-auto flex min-h-[calc(100vh-4.25rem)] w-full max-w-[1800px] flex-col gap-3 px-3 py-3 lg:flex-row lg:gap-0 lg:p-0">
+      <div className="mx-auto flex min-h-[calc(100vh-4.25rem)] w-full max-w-[1600px] flex-col gap-3 px-3 py-3 lg:flex-row lg:gap-0 lg:p-0">
         <ChatSidebar
           collapsed={sidebarCollapsed}
           onToggleCollapsed={() => setSidebarCollapsed((previous) => !previous)}
@@ -583,7 +583,7 @@ export default function DocumentChat() {
           onLoadMoreChats={loadMoreChats}
         />
 
-        <section className="flex h-[calc(100svh-15rem)] min-h-[400px] flex-none flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:h-[calc(100vh-4.25rem)] lg:min-w-0 lg:flex-1 lg:rounded-none lg:border-y-0 lg:shadow-none">
+        <section className="flex h-[calc(100svh-15rem)] min-h-[400px] flex-none flex-col overflow-hidden rounded-xl border border-cream-line/40 bg-zinc-900/60 lg:h-[calc(100vh-4.25rem)] lg:min-w-0 lg:flex-1 lg:rounded-none lg:border-y-0">
           <ChatPanelHeader
             chat={activeChat}
             activeChatFileCount={activeChatFileCount}
@@ -592,7 +592,7 @@ export default function DocumentChat() {
           <button
             type="button"
             onClick={() => setMobileFilesOpen(true)}
-            className="mx-3 mt-3 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-left text-sm font-medium text-orange-800 lg:hidden dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200"
+            className="mx-3 mt-3 rounded-lg border border-orange-800 bg-orange-950/40 px-3 py-2 text-left text-sm font-medium text-orange-200 lg:hidden"
           >
             {selectedFileNames.length
               ? `Documents (${selectedFileNames.length}): ${selectedFileNames.slice(0, 2).join(", ")}${selectedFileNames.length > 2 ? "…" : ""}`
@@ -604,7 +604,7 @@ export default function DocumentChat() {
             chatId={activeChatId ?? "new"}
           />
 
-          <div className="flex flex-wrap gap-3 border-t border-zinc-200 px-3 py-2 dark:border-zinc-800">
+          <div className="flex flex-wrap gap-3 border-t border-cream-line/40 px-3 py-2">
             <ModelSelector kind="chat" value={chatModel} onChange={setChatModel} />
           </div>
 
@@ -628,8 +628,8 @@ export default function DocumentChat() {
       </div>
       {mobileFilesOpen && (
         <div className="fixed inset-0 z-50 flex items-end bg-zinc-950/50 p-2 lg:hidden" onMouseDown={(event) => event.target === event.currentTarget && setMobileFilesOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Choose documents" onKeyDown={(event) => event.key === "Escape" && setMobileFilesOpen(false)} className="flex h-[85vh] w-full flex-col overflow-hidden rounded-2xl bg-white dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 dark:border-zinc-700">
+          <div role="dialog" aria-modal="true" aria-label="Choose documents" onKeyDown={(event) => event.key === "Escape" && setMobileFilesOpen(false)} className="flex h-[85vh] w-full flex-col overflow-hidden rounded-xl border border-cream-line/60 bg-zinc-900">
+            <div className="flex items-center justify-between border-b border-cream-line/40 px-4 py-2">
               <span className="font-semibold">Choose documents</span>
               <button type="button" autoFocus onClick={() => setMobileFilesOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium">Close</button>
             </div>

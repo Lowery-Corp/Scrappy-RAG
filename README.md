@@ -2,6 +2,15 @@
 
 Scrappy is a full-stack document workspace for uploading user files, tracking their four-state lifecycle, and using complete documents as context in AI-assisted chat conversations. The app is currently under active development, but the main user-facing flows are in place: authenticated access, a file store, document chat, admin-oriented metadata endpoints, and an About landing page that explains the product and structure.
 
+## Deployed Environments
+
+| Environment | URL |
+| --- | --- |
+| Development | [dscrappy.johnmgrubbs.io](https://dscrappy.johnmgrubbs.io/) |
+| Production | [scrappy.johnmgrubbs.io](https://scrappy.johnmgrubbs.io/) |
+
+The local Docker Compose URLs below are for running Scrappy on your own machine.
+
 ## Current App Status
 
 ### User Experience
@@ -12,6 +21,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - The standalone Home page is no longer used by the router; `/` and `/home` render About.
 - About now leads with the upload-to-answer workflow and directs signed-in users to the file store or chat. Visitors see account creation and a workflow overview.
 - The interface uses black and charcoal surfaces, orange actions, and cream text and secondary accents across navigation, account pages, the file store, and document chat. Status and error messages retain distinct colors.
+- Account, file store, chat, and access pages follow About's visual structure: open page introductions, clear heading hierarchy, warm dividers, and compact controls around task content.
 
 ### File Store
 - Users can upload files into a protected file store.
@@ -46,10 +56,10 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 ### Backend and Processing
 - FastAPI exposes REST routes under `/api/v1`.
 - Authentication is delegated to an external auth API and stored in HTTP-only cookies.
-- File uploads create metadata and a job in one transaction, stage the object, then promote it before committing. Duplicate paths return HTTP 409. If the ingestion queue is unavailable after commit, the uploaded file remains available with a pending job.
+- File uploads stage the object, then create metadata and a job in one transaction before promoting it and committing. Duplicate paths return HTTP 409. If the ingestion queue is unavailable after commit, the uploaded file remains available with a pending job.
 - File jobs, chunks, conversations, messages, query logs, and retrieval logs are modeled in the backend.
 - Redis caches non-auth data GET responses and the model catalog for one hour. File, job, chunk, and conversation writes invalidate affected user or admin entries; model catalog errors are not cached. Cache outages fall back to uncached data, and readiness checks the required PostgreSQL connection. Auth and health endpoints remain uncached.
-- Cache keys use namespace generations so late reads cannot refill invalidated data. File mutations update the stored bucket tree directly; the Sync button performs a full MinIO scan when recovery is needed.
+- Cache keys use namespace generations so late reads cannot refill invalidated data. File mutations update the stored bucket tree directly. The Sync button scans MinIO and adds missing file metadata to the database; imported files start in the uploaded state because they have not been ingested. Deleting a file removes its MinIO object, database metadata, and stored tree entry. Uploading the same path again is allowed after deletion.
 - Production Compose runs the backend without Uvicorn's reload watcher.
 - Document ingestion is submitted to the private Async Worker Service API.
 - Chat offers a chat model selector for models available through the LiteLLM proxy and, when `OPENAI_API_KEY` is configured, OpenAI chat models available to that key. The file store offers every available local embedding model and `openai:text-embedding-3-small` when that model is available to the configured OpenAI key. Selections are saved in the browser.
@@ -227,13 +237,22 @@ npm run test:ui
 
 The UI command starts and stops its own Vite server. Set `SCRAPPY_UI_PORT` if port 5173 is in use, or `SCRAPPY_TEST_CHROME` to use an existing Chromium executable.
 
+Run the read-only browser smoke test against the deployed production site:
+
+```bash
+cd frontend
+SCRAPPY_LIVE_BASE_URL=https://scrappy.johnmgrubbs.io/ npm run test:live
+```
+
+The deployment workflow runs the mocked browser suite before building images and checks the public production About, account, and protected-route screens on desktop and mobile after deployment. It also checks backend health during deployment. Live authenticated chat and file-store workflows require a dedicated test account.
+
 The default Compose file is development-oriented (source mounts and hot reload). For a production-style frontend build, use:
 
 ```bash
 docker compose -f docker-compose.yaml -f docker-compose.production.yaml up -d --build
 ```
 
-The frontend Dockerfile has development and production build targets. The production target serves the built Vite artifact directly. The current production Compose override still starts the backend with `--reload`; remove that flag for a production backend deployment. TLS and reverse-proxy routing should be handled by the external Nginx gateway.
+The frontend Dockerfile has development and production build targets. The production target serves the built Vite artifact directly. The production Compose override starts the backend without `--reload`. TLS and reverse-proxy routing are handled by the external Nginx gateway.
 
 ## API Endpoints
 
@@ -248,7 +267,7 @@ Registration normalizes the email address and preserves the password exactly as 
 ### File Storage
 - `GET /api/v1/blob` - Get the current user bucket structure and file metadata. Creates missing user file store resources when needed.
 - `GET /api/v1/blob/folder?folder_path=/&limit=100&offset=0` - Get one folder page with metadata for its visible files. The response includes `total` and `next_offset`.
-- `POST /api/v1/blob/sync` - Sync the stored bucket structure from object storage.
+- `POST /api/v1/blob/sync` - Sync the stored bucket structure and import untracked file metadata from object storage.
 - `POST /api/v1/blob/upload` - Upload a file and create metadata/job records.
 - `GET /api/v1/data/file?limit=50&offset=0` - Paginated admin file list.
 - `DELETE /api/v1/blob/delete` - Delete a file from object storage and metadata.

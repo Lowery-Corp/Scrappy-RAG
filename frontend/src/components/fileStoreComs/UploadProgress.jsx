@@ -2,8 +2,8 @@ export default function UploadProgress({ uploadProgress, fileUploadCounter }) {
   if (Object.keys(uploadProgress).length === 0) return null;
 
   return (
-    <div className="mb-5 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <h3 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-cream">
+    <div className="mb-6 border-y border-cream-line/40 bg-zinc-900/40 px-4 py-5">
+      <h3 className="mb-3 text-sm font-semibold text-cream">
         Uploading Files... {fileUploadCounter !== null ? `(${fileUploadCounter} remaining)` : ""}
       </h3>
       {Object.entries(uploadProgress).map(([fileId, progress]) => (

@@ -3,11 +3,11 @@ export default function ChatPanelHeader({ chat, activeChatFileCount = 0 }) {
   const conversationName = chat?.conversation_name ?? "New Conversation";
 
   return (
-    <header className="border-b border-zinc-200 px-5 py-4 text-left dark:border-zinc-800 dark:bg-zinc-900/80 sm:px-6">
+    <header className="border-b border-cream-line/40 px-5 py-5 text-left sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-400">Document chat</p>
-          <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-zinc-950 dark:text-cream">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-orange-300">Document chat</p>
+          <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-cream">
             {conversationName}
           </h1>
         </div>

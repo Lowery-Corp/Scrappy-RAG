@@ -96,16 +96,17 @@ export default function ChatFileSelector({
   );
 
   return (
-    <aside className={`flex w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white/95 shadow-lg dark:border-zinc-700 dark:bg-zinc-800/95 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:shadow-none xl:w-80 ${className}`}>
-      <div className="shrink-0 border-b border-zinc-200 p-3 text-left dark:border-zinc-700">
+    <aside className={`flex w-full flex-col overflow-hidden rounded-xl border border-cream-line/40 bg-zinc-900/60 lg:h-[calc(100vh-4.25rem)] lg:w-72 lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-r-0 xl:w-80 ${className}`}>
+      <div className="shrink-0 border-b border-cream-line/40 p-4 text-left">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-base font-medium text-zinc-900 dark:text-cream">
-            Your Files
-          </h2>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-orange-300">Context</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-cream">Your files</h2>
+          </div>
 
           <Link
             to="/store"
-            className="w-full rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-medium text-orange-700 transition-colors hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200 dark:hover:bg-orange-900/50 md:w-auto"
+            className="rounded-lg border border-orange-800 bg-orange-950/40 px-2.5 py-1.5 text-xs font-medium text-orange-200 transition-colors hover:border-orange-500 hover:bg-orange-900/50"
           >
             Upload
           </Link>
@@ -118,12 +119,12 @@ export default function ChatFileSelector({
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search files..."
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 dark:border-zinc-600 dark:bg-zinc-900 dark:text-cream dark:focus:ring-orange-900"
+            className="h-10 w-full rounded-lg border border-cream-line/50 bg-zinc-950 px-3 text-sm text-cream outline-none transition-colors placeholder:text-cream-muted/60 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10"
           />
         </label>
       </div>
 
-      <div className="max-h-[28%] shrink-0 overflow-hidden border-b border-zinc-200 px-3 py-2 text-left dark:border-zinc-700">
+      <div className="max-h-[28%] shrink-0 overflow-hidden border-b border-cream-line/40 px-3 py-3 text-left">
         { selectedChatId ?
           <>
             <h2 className="m-0 px-2 text-xs font-normal tracking-wide text-zinc-500 dark:text-cream-muted/80">

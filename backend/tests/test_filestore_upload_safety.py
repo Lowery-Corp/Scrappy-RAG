@@ -30,10 +30,11 @@ class UploadSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.user_id = uuid.uuid4()
         self.store = SimpleNamespace(bucket_name="test-bucket", bucket_structure={})
         self.session = SimpleNamespace(
-            scalar=AsyncMock(side_effect=[None, self.store]),
+            scalar=AsyncMock(side_effect=[self.store, None]),
             flush=AsyncMock(),
             commit=AsyncMock(),
             rollback=AsyncMock(),
+            add=Mock(),
             add_all=Mock(),
         )
         self.file = SimpleNamespace(

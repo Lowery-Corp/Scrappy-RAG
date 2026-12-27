@@ -342,8 +342,8 @@ export default function FileStore() {
     selectedFolders.length === 1 && selectedItems.length === 1;
 
   return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-50 dark:bg-zinc-950">
-      <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-950">
+      <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
         {isLoading && (
           <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-orange-600 dark:text-orange-300">
             <span className="h-2 w-2 animate-pulse rounded-full bg-orange-500" />
@@ -374,8 +374,14 @@ export default function FileStore() {
           onSearchChange={setSearchQuery}
         />
 
-        <div className="my-3">
-          <ModelSelector kind="embedding" value={embeddingModel} onChange={setEmbeddingModel} />
+        <div className="mb-6 flex flex-col gap-4 border-b border-cream-line/40 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Document processing</p>
+            <p className="mt-2 text-sm leading-6 text-cream-muted">Choose an embedding model for files you upload next.</p>
+          </div>
+          <div className="w-full sm:max-w-xs">
+            <ModelSelector kind="embedding" value={embeddingModel} onChange={setEmbeddingModel} />
+          </div>
         </div>
 
         <UploadProgress uploadProgress={uploadProgress} fileUploadCounter={fileUploadCounter}/>
@@ -393,7 +399,7 @@ export default function FileStore() {
           onDragLeave={handleDragLeave}
         />
         {nextFolderOffset !== null && (
-          <button type="button" onClick={loadMoreFiles} disabled={loadingMoreFiles} className="mt-3 rounded-lg border border-orange-300 px-4 py-2 text-sm font-medium text-orange-700 disabled:opacity-50 dark:text-orange-300">
+          <button type="button" onClick={loadMoreFiles} disabled={loadingMoreFiles} className="mt-5 rounded-lg border border-cream-line/60 px-4 py-2 text-sm font-medium text-cream transition hover:border-orange-500 hover:bg-cream-surface/40 disabled:opacity-50">
             {loadingMoreFiles ? "Loading files..." : "Load more files"}
           </button>
         )}

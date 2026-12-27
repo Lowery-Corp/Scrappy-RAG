@@ -12,6 +12,13 @@ Scrappy is a full-stack web application made of:
 - Redis for caching.
 - Docker Compose for local service orchestration.
 
+## Deployed Environments
+
+| Environment | URL |
+| --- | --- |
+| Development | [dscrappy.johnmgrubbs.io](https://dscrappy.johnmgrubbs.io/) |
+| Production | [scrappy.johnmgrubbs.io](https://scrappy.johnmgrubbs.io/) |
+
 ## Services
 
 | Service | Location | Technology | Purpose |

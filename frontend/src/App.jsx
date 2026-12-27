@@ -49,7 +49,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-cream">
       <nav className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 shadow-[0_1px_12px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-cream-line/40 dark:bg-zinc-950/95">
-        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="flex h-[4.25rem] items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-8">
               <Link
@@ -164,7 +164,7 @@ export default function App() {
       </nav>
 
       {logoutError && (
-        <div role="alert" className="mx-auto max-w-[1600px] px-4 py-2 text-sm text-rose-700 dark:text-rose-300">
+        <div role="alert" className="mx-auto max-w-7xl px-5 py-2 text-sm text-rose-700 dark:text-rose-300 sm:px-8 lg:px-10">
           {logoutError}
         </div>
       )}

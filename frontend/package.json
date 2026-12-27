@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test": "node --test",
     "test:ui": "bash tests/run-ui.sh",
+    "test:live": "node tests/live-ui-smoke.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,6 +1,7 @@
 # Repository guidance
 
 Scrappy has a React/Vite frontend in `frontend/` and a FastAPI backend in `backend/`. The local stack is defined in `docker-compose.yaml`.
+The deployed development environment is https://dscrappy.johnmgrubbs.io/ and the production environment is https://scrappy.johnmgrubbs.io/.
 
 ## Working in this repository
 
@@ -21,7 +22,7 @@ Scrappy has a React/Vite frontend in `frontend/` and a FastAPI backend in `backe
 
 ## Checks
 
-- Frontend: `cd frontend && npm run lint && npm run build && npm test && npm run test:ui` (install Chromium with `npx playwright install chromium` first).
+- Frontend: `cd frontend && npm run lint && npm run build && npm test && npm run test:ui` (install Chromium with `npx playwright install chromium` first). The deploy workflow also runs `SCRAPPY_LIVE_BASE_URL=https://scrappy.johnmgrubbs.io/ npm run test:live` after deployment; this checks public production screens without changing data.
 - Focused chat backend tests: `cd backend && PYTHONDONTWRITEBYTECODE=1 python -m unittest tests.test_chat_rag tests.test_openai_direct -q`
 - Run the full backend suite with `cd backend && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. The project virtual environment already includes pytest.
 - Registration coverage: `cd backend && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_registration_route.py`; the external authentication service is mocked. The browser suite covers the form and its error paths.

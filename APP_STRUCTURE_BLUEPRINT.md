@@ -9,6 +9,13 @@ This repository is a full-stack app organized as two primary applications plus l
 
 Use this document as the structural blueprint when creating new apps with the same architecture.
 
+## Deployed Environments
+
+| Environment | URL |
+| --- | --- |
+| Development | [dscrappy.johnmgrubbs.io](https://dscrappy.johnmgrubbs.io/) |
+| Production | [scrappy.johnmgrubbs.io](https://scrappy.johnmgrubbs.io/) |
+
 ## Root Layout
 
 ```text
