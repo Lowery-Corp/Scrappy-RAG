@@ -244,7 +244,7 @@ cd frontend
 SCRAPPY_LIVE_BASE_URL=https://scrappy.johnmgrubbs.io/ npm run test:live
 ```
 
-The deployment workflow runs the mocked browser suite before building images and checks the public production About, account, and protected-route screens on desktop and mobile after deployment. It also checks backend health during deployment. Live authenticated chat and file-store workflows require a dedicated test account.
+The deployment workflow runs the mocked browser suite before building images and checks the public production About, account, and protected-route screens on desktop and mobile after deployment. The GitHub-hosted browser simulates only the anonymous session response because production backend access is restricted to the production frontend. The deploy job checks backend health from inside the production stack. Running `test:live` manually without `SCRAPPY_LIVE_MOCK_AUTH=1` uses the real session endpoint when the caller is permitted by that access policy. Live authenticated chat and file-store workflows require a dedicated test account.
 
 The default Compose file is development-oriented (source mounts and hot reload). For a production-style frontend build, use:
 

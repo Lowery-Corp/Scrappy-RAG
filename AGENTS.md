@@ -22,7 +22,7 @@ The deployed development environment is https://dscrappy.johnmgrubbs.io/ and the
 
 ## Checks
 
-- Frontend: `cd frontend && npm run lint && npm run build && npm test && npm run test:ui` (install Chromium with `npx playwright install chromium` first). The deploy workflow also runs `SCRAPPY_LIVE_BASE_URL=https://scrappy.johnmgrubbs.io/ npm run test:live` after deployment; this checks public production screens without changing data.
+- Frontend: `cd frontend && npm run lint && npm run build && npm test && npm run test:ui` (install Chromium with `npx playwright install chromium` first). The deploy workflow runs `test:live` against the public production frontend after deployment with `SCRAPPY_LIVE_MOCK_AUTH=1` to simulate the anonymous session check; production backend access is restricted to the production frontend, and the deploy job checks backend health internally. A manual `test:live` run without the mock flag uses the real session endpoint when access is permitted.
 - Focused chat backend tests: `cd backend && PYTHONDONTWRITEBYTECODE=1 python -m unittest tests.test_chat_rag tests.test_openai_direct -q`
 - Run the full backend suite with `cd backend && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider`. The project virtual environment already includes pytest.
 - Registration coverage: `cd backend && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_registration_route.py`; the external authentication service is mocked. The browser suite covers the form and its error paths.

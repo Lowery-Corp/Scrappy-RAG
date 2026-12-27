@@ -301,15 +301,6 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Probe public API from GitHub runner
-        run: |
-          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 12 https://scrapyard.johnmgrubbs.io/api/v1/health) || status=unreachable
-          if [ "$status" = "200" ]; then
-            echo "::notice::Public API health is reachable from the GitHub runner"
-          else
-            echo "::warning::Public API health from the GitHub runner: $status"
-          fi
-
       - name: Install Chromium for production smoke test
         working-directory: frontend
         run: npx playwright install --with-deps chromium
@@ -318,4 +309,5 @@ jobs:
         working-directory: frontend
         env:
           SCRAPPY_LIVE_BASE_URL: https://scrappy.johnmgrubbs.io/
+          SCRAPPY_LIVE_MOCK_AUTH: "1"
         run: npm run test:live

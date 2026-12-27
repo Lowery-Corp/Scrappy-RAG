@@ -8,6 +8,7 @@ if (!base) throw new Error("Set SCRAPPY_LIVE_BASE_URL to the deployed site URL")
 
 const origin = new URL(base).origin;
 const screenshotDir = process.env.SCRAPPY_SCREENSHOT_DIR;
+const mockAnonymousSession = process.env.SCRAPPY_LIVE_MOCK_AUTH === "1";
 if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
 
 const browser = await chromium.launch({
@@ -26,6 +27,13 @@ try {
       const context = await browser.newContext({ viewport });
       try {
         const page = await context.newPage();
+        if (mockAnonymousSession) {
+          await page.route("**/api/v1/auth/me", (route) => route.fulfill({
+            status: 401,
+            contentType: "application/json",
+            body: JSON.stringify({ detail: "Unauthorized" }),
+          }));
+        }
         const errors = [];
         page.on("pageerror", (error) => errors.push(`JavaScript: ${error.message}`));
         page.on("console", (message) => {
