@@ -7,8 +7,14 @@ from cache.app_cache import app_cache
 from core.ingestion_states import validate_file_job_transition
 from models.file_job import FileJob
 from models.user_file import UserFile
-from models.user_file import UserFile
 from schemas.file_job import FileJobCreate, FileJobUpdate, FileJobRead
+
+
+async def _invalidate_job_views(session: AsyncSession, file_id: uuid.UUID) -> None:
+    owner_id = await session.scalar(select(UserFile.user_id).where(UserFile.file_id == file_id))
+    if owner_id is not None:
+        await app_cache.invalidate_user(owner_id)
+    await app_cache.invalidate_admin()
 
 async def create_file_job(
     user_id: uuid.UUID | None,
@@ -35,7 +41,7 @@ async def create_file_job(
     )
     await session.commit()
     if created_file_job is not None:
-        await app_cache.invalidate_admin()
+        await _invalidate_job_views(session, created_file_job.file_id)
 
     return created_file_job
 
@@ -115,7 +121,7 @@ async def update_file_job(
     if not updated_file_job:
         raise ValueError(f"Failed to update file job with ID {job_id}")
 
-    await app_cache.invalidate_admin()
+    await _invalidate_job_views(session, existing_file_job.file_id)
     return updated_file_job
 
 
@@ -142,7 +148,7 @@ async def increment_attempt_count(
     if not updated_file_job:
         raise ValueError(f"Failed to increment attempt count for file job with ID {job_id}")
 
-    await app_cache.invalidate_admin()
+    await _invalidate_job_views(session, existing_file_job.file_id)
     return updated_file_job
 
 
@@ -160,6 +166,6 @@ async def delete_file_job(
 
     await session.execute(delete(FileJob).where(FileJob.id == existing_file_job.id))
     await session.commit()
-    await app_cache.invalidate_admin()
+    await _invalidate_job_views(session, existing_file_job.file_id)
 
     return True

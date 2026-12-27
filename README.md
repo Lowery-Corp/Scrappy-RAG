@@ -5,7 +5,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 ## Current App Status
 
 ### User Experience
-- The app now lands on the About page after login and when clicking the authenticated Scrappy brand link.
+- After login, the app returns to the requested protected route when one was saved; otherwise it opens About. The authenticated Scrappy brand link opens About.
 - Unknown frontend routes redirect to `/about`.
 - The top navigation groups the app links beside the Scrappy brand, with the user account action on the right.
 - `Welcome, {username}` is a clickable button that routes to the landing page.
@@ -18,6 +18,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - Folder/bucket structure is stored in `app.user_filestore`.
 - If a user loads the file store and does not yet have a file store record, the backend now creates the bucket/store record and returns an empty structure instead of failing the page load.
 - The file store page shows persisted file metadata including status and size.
+- Folder browsing uses paginated `GET /api/v1/blob/folder` responses (100 entries per page); **Load more files** requests the next page. Search filters the loaded entries. Folder uploads preserve nested paths. Uploading an existing path returns a conflict, leaving the existing file intact.
 - File statuses render as colored badges:
   - `uploaded`: blue
   - `processing`: amber
@@ -30,17 +31,23 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - The chat sidebar opens at the newest conversations and loads older pages when scrolled to the top. Message requests are tied to the active conversation so late responses do not replace another chat's thread.
 - The chat file sidebar only shows files with status `complete`.
 - The chat file sidebar's Upload link opens `/store`.
-- Each chat message searches completed chunks from selected files. When no file is selected, it searches the user's completed files. Queries use each file's recorded embedding model, with the configured default for older files without one. Chat checks stored chunk dimensions and zero-pads shorter query embeddings when needed for older padded vectors. The retrieved excerpts and the user's message go to the selected chat model.
+- Each chat message searches completed chunks from selected files. An empty selection retrieves no documents. Queries use each file's recorded embedding model, with the configured default for older files without one. Chat checks stored chunk dimensions and zero-pads shorter query embeddings when needed for older padded vectors. Retrieval includes at most eight excerpts total; those excerpts and the user's message go to the selected chat model.
 - The sidebar still filters selectable files to PDFs.
 - Conversations can retain selected file IDs as relevant context.
 - Streaming chat message support exists through the frontend conversation services and backend conversation endpoints.
+- The chat client requires the stream completion event and reports interrupted responses as errors.
+- Chat history loads older pages with a creation-time cursor, and chat and file lists can load independently when one service fails.
+- Chat search and bulk selection cover loaded conversations. Deletion asks for confirmation. Drafts and pending sends stay with their conversation; the mobile composer has a document chooser, and the thread offers **Jump to latest** when reading older messages.
+- The chat list sidebar can collapse into a compact bar on desktop and mobile to leave more room for the conversation. Its collapsed state is remembered in the browser.
 
 ### Backend and Processing
 - FastAPI exposes REST routes under `/api/v1`.
 - Authentication is delegated to an external auth API and stored in HTTP-only cookies.
-- File uploads create `UserFile` metadata, sync the user bucket structure, create a file job, and enqueue ingestion work when the queue is available.
+- File uploads create metadata and a job in one transaction, stage the object, then promote it before committing. Duplicate paths return HTTP 409. If the ingestion queue is unavailable after commit, the uploaded file remains available with a pending job.
 - File jobs, chunks, conversations, messages, query logs, and retrieval logs are modeled in the backend.
-- Redis support is present for backend caching.
+- Redis caches non-auth data GET responses and the model catalog for one hour. File, job, chunk, and conversation writes invalidate affected user or admin entries; model catalog errors are not cached. Cache outages fall back to uncached data, and readiness checks the required PostgreSQL connection. Auth and health endpoints remain uncached.
+- Cache keys use namespace generations so late reads cannot refill invalidated data. File mutations update the stored bucket tree directly; the Sync button performs a full MinIO scan when recovery is needed.
+- Production Compose runs the backend without Uvicorn's reload watcher.
 - Document ingestion is submitted to the private Async Worker Service API.
 - Chat offers a chat model selector for models available through the LiteLLM proxy and, when `OPENAI_API_KEY` is configured, OpenAI chat models available to that key. The file store offers every available local embedding model and `openai:text-embedding-3-small` when that model is available to the configured OpenAI key. Selections are saved in the browser.
 - Selecting a local chat model shows a warning that the model may take time to load before responding.
@@ -202,9 +209,20 @@ Run the contract tests:
 ```bash
 cd backend
 python -m unittest discover -s tests -v
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider
 cd ../frontend
 npm test
 ```
+
+Run the browser UI regression suite against an isolated, mocked API:
+
+```bash
+cd frontend
+npx playwright install chromium
+npm run test:ui
+```
+
+The UI command starts and stops its own Vite server. Set `SCRAPPY_UI_PORT` if port 5173 is in use, or `SCRAPPY_TEST_CHROME` to use an existing Chromium executable.
 
 The default Compose file is development-oriented (source mounts and hot reload). For a production-style frontend build, use:
 
@@ -222,10 +240,14 @@ The frontend Dockerfile has development and production build targets. The produc
 - `POST /api/v1/auth/register` - User registration plus initial user resources.
 - `GET /api/v1/auth/me` - Current authenticated user.
 
+Registration normalizes the email address and preserves the password exactly as entered. The form and backend enforce the same minimum length, letter, decimal digit, and special-character rules. If account creation succeeds but automatic sign-in fails, the form directs the user to sign in.
+
 ### File Storage
 - `GET /api/v1/blob` - Get the current user bucket structure and file metadata. Creates missing user file store resources when needed.
+- `GET /api/v1/blob/folder?folder_path=/&limit=100&offset=0` - Get one folder page with metadata for its visible files. The response includes `total` and `next_offset`.
 - `POST /api/v1/blob/sync` - Sync the stored bucket structure from object storage.
 - `POST /api/v1/blob/upload` - Upload a file and create metadata/job records.
+- `GET /api/v1/data/file?limit=50&offset=0` - Paginated admin file list.
 - `DELETE /api/v1/blob/delete` - Delete a file from object storage and metadata.
 - `DELETE /api/v1/blob/bulk-delete` - Delete a folder path and mark matching metadata deleted.
 

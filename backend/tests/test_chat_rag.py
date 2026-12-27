@@ -16,6 +16,42 @@ class FakeSession:
 
 
 class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
+    async def test_retrieval_context_has_global_chunk_cap(self):
+        first_id, second_id = uuid.uuid4(), uuid.uuid4()
+        session = FakeSession([
+            SimpleNamespace(file_id=first_id, original_filename="first.pdf", embedding_model="qwen3-embedding-0.6b"),
+            SimpleNamespace(file_id=second_id, original_filename="second.pdf", embedding_model="nomic-embed-text-v1.5"),
+        ])
+
+        async def chunks(**kwargs):
+            return [SimpleNamespace(file_id=kwargs["file_ids"][0], chunk_index=index, chunk_text=f"Excerpt {index}") for index in range(10)]
+
+        with (
+            patch.object(chat, "create_llm_embedding", return_value=[0.1] * 384) as embed,
+            patch.object(chat, "list_file_chunk_dimensions", return_value=[384]),
+            patch.object(chat, "list_file_chunks", chunks),
+        ):
+            instructions = await chat._build_relevant_file_instructions(
+                user_id=uuid.uuid4(), relevant_file_ids=[first_id, second_id], message_text="Question",
+                session=session, embedding_model="qwen3-embedding-0.6b",
+            )
+        self.assertEqual(instructions.count("Excerpt "), 8)
+        self.assertEqual(embed.call_count, 1)
+
+    async def test_no_selected_files_does_not_query_any_documents(self):
+        session = FakeSession([])
+        with (
+            patch.object(chat, "create_llm_embedding") as embed,
+            patch.object(chat, "list_file_chunks") as chunks,
+        ):
+            instructions = await chat._build_relevant_file_instructions(
+                user_id=uuid.uuid4(), relevant_file_ids=[], message_text="Question",
+                session=session, embedding_model="qwen3-embedding-0.6b",
+            )
+        self.assertIn("No documents selected", instructions)
+        embed.assert_not_called()
+        chunks.assert_not_called()
+
     async def test_openai_file_uses_its_recorded_embedding_model(self):
         file_id = uuid.uuid4()
         session = FakeSession([
@@ -97,7 +133,7 @@ class ChatRetrievalTests(unittest.IsolatedAsyncioTestCase):
         calls = []
 
         async def conversation_state(**kwargs):
-            return {"openai_conversation_id": "local-conversation", "relevant_file_ids": []}
+            return {"openai_conversation_id": "local-conversation", "relevant_file_ids": [file_id]}
 
         async def embed(text, model):
             calls.append("embed")

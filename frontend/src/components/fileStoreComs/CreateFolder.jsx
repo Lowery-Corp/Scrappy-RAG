@@ -1,18 +1,34 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function CreateFolder({ isVisible, onClose, onCreateFolder }) {
   const [folderName, setFolderName] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
 
   const handleSubmit = async () => {
-    if (folderName.trim()) {
-      await onCreateFolder(folderName.trim());
-      setFolderName("");
-      onClose();
+    if (folderName.trim() && !pendingRef.current) {
+      pendingRef.current = true;
+      setPending(true);
+      setError("");
+      try {
+        await onCreateFolder(folderName.trim());
+        setFolderName("");
+        onClose();
+      } catch (cause) {
+        const detail = cause?.response?.data?.detail;
+        setError(typeof detail === "string" ? detail : "Could not create the folder. Please try again.");
+      } finally {
+        pendingRef.current = false;
+        setPending(false);
+      }
     }
   };
 
   const handleClose = () => {
+    if (pendingRef.current) return;
     setFolderName("");
+    setError("");
     onClose();
   };
 
@@ -26,6 +42,7 @@ export default function CreateFolder({ isVisible, onClose, onCreateFolder }) {
           Create New Folder
         </h2>
         <input
+          aria-label="Folder name"
           type="text"
           value={folderName}
           onChange={(e) => setFolderName(e.target.value)}
@@ -34,16 +51,18 @@ export default function CreateFolder({ isVisible, onClose, onCreateFolder }) {
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           autoFocus
         />
+        {error && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
         <div className="mt-5 flex gap-3">
           <button
             onClick={handleClose}
+            disabled={pending}
             className="h-11 flex-1 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
-            disabled={!folderName.trim()}
+            disabled={!folderName.trim() || pending}
             className="h-11 flex-1 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Create

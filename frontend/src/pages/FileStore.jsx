@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createFolder as createFolderRequest,
-  getBucketStructure,
+  getBucketFolder,
   renamePath,
   syncBucketStructure,
 } from "../services/blob";
@@ -39,6 +39,11 @@ const formatFileSize = (value) => {
   return `${size.toLocaleString(undefined, { maximumFractionDigits })} ${units[unitIndex]}`;
 };
 
+const errorDetail = (error) => {
+  const detail = error?.response?.data?.detail;
+  return typeof detail === "string" ? detail : "Please try again.";
+};
+
 export default function FileStore() {
   const [files, setFiles] = useState([]);
   const [folders, setFolders] = useState([]);
@@ -52,6 +57,25 @@ export default function FileStore() {
   const [isLoading, setIsLoading] = useState(false);
   const [fileUploadCounter, setFileUploadCounter] = useState(null);
   const [embeddingModel, setEmbeddingModel] = useState("");
+  const [storeError, setStoreError] = useState("");
+  const loadVersionRef = useRef(0);
+  const currentPathRef = useRef(currentPath);
+  currentPathRef.current = currentPath;
+  const [nextFolderOffset, setNextFolderOffset] = useState(null);
+  const [loadingMoreFiles, setLoadingMoreFiles] = useState(false);
+  const loadingMoreFilesRef = useRef(false);
+
+  const navigatePath = (path) => {
+    loadVersionRef.current += 1;
+    currentPathRef.current = path;
+    setSelectedItems([]);
+    setSearchQuery("");
+    setFiles([]);
+    setFolders([]);
+    setNextFolderOffset(null);
+    setIsLoading(true);
+    setCurrentPath(path);
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -70,60 +94,36 @@ export default function FileStore() {
       await loadFileStructure();
     } catch (error) {
       console.error("Failed to sync bucket structure:", error);
+      setStoreError(`Could not sync storage. ${errorDetail(error)}`);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getNodeAtPath = useCallback((structure, path) => {
-    if (!structure || path === "/") return structure || {};
-
-    const parts = path.split("/").filter(Boolean);
-    let current = structure;
-
-    for (const part of parts) {
-      if (!current?.[part] || typeof current[part] !== "object") {
-        return {};
-      }
-      current = current[part];
-    }
-
-    return current;
-  }, []);
-
   const loadFileStructure = useCallback(async () => {
+    const loadVersion = ++loadVersionRef.current;
+    const folderPath = currentPathRef.current;
     try {
       setIsLoading(true);
-
-      const response = await getBucketStructure();
-
-      const structure = response?.bucket_structure ?? response ?? {};
-      const fileMetadata = response?.file_metadata ?? {};
-      const currentFolder = getNodeAtPath(structure, currentPath);
-
+      const response = await getBucketFolder(folderPath);
       const nextFolders = [];
       const nextFiles = [];
-      let idCounter = 1;
-
-      Object.entries(currentFolder).forEach(([name, value]) => {
-        const itemPath = currentPath === "/" ? `/${name}` : `${currentPath}${name}`;
-
-        if (value && typeof value === "object") {
+      response.items.forEach(({ name, path, type, metadata = {} }) => {
+        if (type === "folder") {
           nextFolders.push({
-            id: `folder-${idCounter++}`,
+            id: path,
             name,
             type: "folder",
-            path: itemPath,
-            createdAt: new Date().toISOString().split("T")[0],
+            path,
+            createdAt: "-",
           });
         } else {
-          const metadata = fileMetadata[itemPath] ?? {};
           nextFiles.push({
-            id: `file-${idCounter++}`,
+            id: path,
             name,
             type: "file",
             size: formatFileSize(metadata.file_size_bytes),
-            path: itemPath,
+            path,
             createdAt: formatFileDate(metadata.created_at ?? metadata.uploaded_at),
             updatedAt: formatFileDate(metadata.updated_at),
             status: metadata.status ?? "unknown",
@@ -131,52 +131,88 @@ export default function FileStore() {
         }
       });
 
-      setFolders(nextFolders);
-      setFiles(nextFiles);
+      if (loadVersion === loadVersionRef.current) {
+        setFolders(nextFolders);
+        setFiles(nextFiles);
+        setNextFolderOffset(response.next_offset);
+        setStoreError("");
+      }
     } catch (error) {
       console.error("Failed to load bucket structure:", error);
-      setFolders([]);
-      setFiles([]);
+      if (loadVersion === loadVersionRef.current) {
+        setStoreError(`Could not load files. ${errorDetail(error)}`);
+      }
     } finally {
-      setIsLoading(false);
+      if (loadVersion === loadVersionRef.current) setIsLoading(false);
     }
-  }, [currentPath, getNodeAtPath]);
+  }, []);
+
+  const loadMoreFiles = async () => {
+    if (nextFolderOffset === null || loadingMoreFilesRef.current) return;
+    const loadVersion = loadVersionRef.current;
+    loadingMoreFilesRef.current = true;
+    setLoadingMoreFiles(true);
+    try {
+      const response = await getBucketFolder(currentPath, nextFolderOffset);
+      if (loadVersion !== loadVersionRef.current) return;
+      const items = response.items.map(({ name, path, type, metadata = {} }) => ({
+        id: path, name, type, path,
+        size: type === "file" ? formatFileSize(metadata.file_size_bytes) : undefined,
+        createdAt: type === "file" ? formatFileDate(metadata.created_at ?? metadata.uploaded_at) : "-",
+        updatedAt: type === "file" ? formatFileDate(metadata.updated_at) : undefined,
+        status: metadata.status ?? "unknown",
+      }));
+      setFolders((previous) => [...previous, ...items.filter((item) => item.type === "folder")]);
+      setFiles((previous) => [...previous, ...items.filter((item) => item.type === "file")]);
+      setNextFolderOffset(response.next_offset);
+    } catch (error) {
+      setStoreError(`Could not load more files. ${errorDetail(error)}`);
+    } finally {
+      loadingMoreFilesRef.current = false;
+      setLoadingMoreFiles(false);
+    }
+  };
 
   useEffect(() => {
     loadFileStructure();
-  }, [loadFileStructure]);
+  }, [currentPath, loadFileStructure]);
 
   const handleFileUpload = async (uploadedFiles) => {
     const filesArray = Array.from(uploadedFiles);
+    const failedUploads = [];
+    const uploadFolderPath = currentPathRef.current;
 
     setFileUploadCounter(filesArray.length);
 
     for (let i = 0; i < filesArray.length; i++) {
       const file = filesArray[i];
-      const fileId = `upload-${Date.now()}-${file.name}`;
+      const relativePath = file.webkitRelativePath?.replaceAll("\\", "/") || file.name;
+      const relativeFolders = relativePath.split("/").slice(0, -1);
+      const uploadPath = `${uploadFolderPath}${relativeFolders.length ? `${relativeFolders.join("/")}/` : ""}`;
+      const fileId = `upload-${Date.now()}-${i}`;
 
       setUploadProgress((prev) => ({
         ...prev,
-        [fileId]: 0,
+        [fileId]: { name: relativePath, percent: 0 },
       }));
 
       try {
-        const response = await uploadFile(file, currentPath, (progressEvent) => {
+        const response = await uploadFile(file, uploadPath, (progressEvent) => {
           const total = progressEvent.total || file.size || 1;
           const percent = Math.round((progressEvent.loaded * 100) / total);
 
           setUploadProgress((prev) => ({
             ...prev,
-            [fileId]: percent,
+            [fileId]: { name: relativePath, percent },
           }));
         }, embeddingModel);
 
         const newFile = {
-          id: `file-${Date.now()}-${file.name}`,
+          id: uploadPath + file.name,
           name: file.name,
           type: "file",
           size: formatFileSize(file.size),
-          path: currentPath + file.name,
+          path: uploadPath + file.name,
           createdAt: response?.created_at
             ? formatFileDate(response.created_at)
             : new Date().toLocaleDateString(),
@@ -188,9 +224,12 @@ export default function FileStore() {
 
         // Update remaining count
         setFileUploadCounter(filesArray.length - (i + 1));
-        setFiles((prev) => [...prev, newFile]);
+        if (uploadPath === currentPathRef.current) {
+          setFiles((prev) => [...prev, newFile]);
+        }
       } catch (error) {
         console.error(`Failed to upload ${file.name}:`, error);
+        failedUploads.push(`${relativePath}: ${errorDetail(error)}`);
         // Still decrement counter even on error
         setFileUploadCounter(filesArray.length - (i + 1));
       } finally {
@@ -205,10 +244,11 @@ export default function FileStore() {
     // Ensure counter is reset to null when done
     setFileUploadCounter(null);
 
-    // sync after all uploads to refresh structure and get any new metadata
-    handleSync().catch((error) =>
-      console.error("Failed to sync after deletion:", error)
-    );
+    // Refresh metadata once after the batch; the API updates the stored tree per mutation.
+    await loadFileStructure();
+    if (failedUploads.length > 0) {
+      setStoreError(`Could not upload ${failedUploads.join("; ")}`);
+    }
   };
 
   const handleDrop = (e) => {
@@ -229,27 +269,20 @@ export default function FileStore() {
   };
 
   const createFolder = async (folderName) => {
-    try {
-      await createFolderRequest(`${currentPath}${folderName}`);
-      await handleSync();
-    } catch (error) {
-      console.error("Failed to create folder:", error);
-    }
+    await createFolderRequest(`${currentPath}${folderName}`);
+    await loadFileStructure();
   };
 
   const deleteSelected = async () => {
-    if (
-      selectedItems.length === 0 ||
-      !confirm(`Delete ${selectedItems.length} item(s)?`)
-    ) {
-      return;
-    }
-
     const selectedItemIds = [...selectedItems];
     const selectedFiles = files.filter((file) => selectedItemIds.includes(file.id));
     const selectedFolders = folders.filter((folder) =>
       selectedItemIds.includes(folder.id),
     );
+    const selectedNames = [...selectedFolders, ...selectedFiles].map((item) => item.name);
+    if (selectedNames.length === 0 || !window.confirm(
+      `Delete ${selectedNames.length} item(s): ${selectedNames.slice(0, 3).join(", ")}${selectedNames.length > 3 ? ", …" : ""}?`,
+    )) return;
 
     setFiles((prev) => prev.filter((file) => !selectedItemIds.includes(file.id)));
     setFolders((prev) =>
@@ -263,10 +296,11 @@ export default function FileStore() {
         ...selectedFiles.map((file) => deleteFile(file.path)),
       ]);
 
-      await handleSync();
+      await loadFileStructure();
     } catch (error) {
       console.error("Failed to delete selected items:", error);
       await loadFileStructure();
+      setStoreError(`Could not delete selected items. ${errorDetail(error)}`);
     }
   };
 
@@ -274,8 +308,7 @@ export default function FileStore() {
     const selectedFolder = folders.find((folder) => selectedItems.includes(folder.id));
 
     if (selectedFolder) {
-      setCurrentPath(selectedFolder.path + "/");
-      setSelectedItems([]);
+      navigatePath(selectedFolder.path + "/");
     }
   };
 
@@ -287,14 +320,10 @@ export default function FileStore() {
     const parentPath = target.path.slice(0, target.path.lastIndexOf("/") + 1);
     const destinationPath = `${parentPath}${newName}`;
 
-    try {
-      await renamePath(target.path, destinationPath, target.type === "folder");
-      await handleSync();
-    } catch (error) {
-      console.error("Failed to rename path:", error);
-    } finally {
-      setRenameTarget(null);
-    }
+    await renamePath(target.path, destinationPath, target.type === "folder");
+    setSelectedItems([]);
+    await loadFileStructure();
+    setRenameTarget(null);
   };
 
   const toggleSelection = (itemId) => {
@@ -322,6 +351,15 @@ export default function FileStore() {
           </div>
         )}
 
+        {storeError && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+            <span>{storeError}</span>
+            <button type="button" onClick={loadFileStructure} className="font-semibold underline underline-offset-2">
+              Refresh files
+            </button>
+          </div>
+        )}
+
         <FileStoreHeader
           onNewFolder={() => setShowNewFolderModal(true)}
           onSync={handleSync}
@@ -331,7 +369,7 @@ export default function FileStore() {
           selectedItems={selectedItems}
           onDeleteSelected={deleteSelected}
           currentPath={currentPath}
-          onPathChange={setCurrentPath}
+          onPathChange={navigatePath}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
         />
@@ -347,13 +385,18 @@ export default function FileStore() {
           files={filteredFiles}
           selectedItems={selectedItems}
           onToggleSelection={toggleSelection}
-          onDoubleClickFolder={setCurrentPath}
+          onDoubleClickFolder={navigatePath}
           onStartRename={startRename}
           isDragOver={isDragOver}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
         />
+        {nextFolderOffset !== null && (
+          <button type="button" onClick={loadMoreFiles} disabled={loadingMoreFiles} className="mt-3 rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-700 disabled:opacity-50 dark:text-indigo-300">
+            {loadingMoreFiles ? "Loading files..." : "Load more files"}
+          </button>
+        )}
       </div>
 
       <CreateFolder

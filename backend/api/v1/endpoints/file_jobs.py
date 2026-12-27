@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth.dependencies import get_current_user, require_admin_user
-from cache.app_cache import ADMIN_CACHE_TTL_SECONDS, CACHE_PREFIX, app_cache
+from cache.app_cache import ADMIN_CACHE_TTL_SECONDS, USER_CACHE_TTL_SECONDS, CACHE_PREFIX, app_cache
 from db.dependencies import get_session
 from repositories.file_job import (
     create_file_job,
@@ -35,7 +35,6 @@ async def create_file_job_route(
             detail="File not found",
         )
 
-    await app_cache.invalidate_admin()
     return created_file_job
 
 
@@ -50,7 +49,8 @@ async def list_file_jobs_route(
         f"created:{params.created_at if params.created_at is not None else 'all'}:"
         f"limit:{params.limit}:offset:{params.offset}"
     )
-    cached_jobs = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_jobs = cache_read.value
     if cached_jobs is not None:
         return [str(job_id) for job_id in cached_jobs]
 
@@ -63,7 +63,7 @@ async def list_file_jobs_route(
         offset=params.offset,
     )
 
-    await app_cache.set_json(cache_key, file_jobs, ADMIN_CACHE_TTL_SECONDS)
+    await app_cache.set_json(cache_key, file_jobs, ADMIN_CACHE_TTL_SECONDS, generation=cache_read.generation)
     return file_jobs
 
 
@@ -74,7 +74,8 @@ async def get_file_job_route(
     session: AsyncSession = Depends(get_session),
 ) -> FileJobRead:
     cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:file-job:{job_id}"
-    cached_job = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_job = cache_read.value
     if cached_job is not None:
         return FileJobRead.model_validate(cached_job)
 
@@ -90,7 +91,7 @@ async def get_file_job_route(
             detail="File job not found",
         )
 
-    await app_cache.set_json(cache_key, file_job.model_dump(mode="json"), ADMIN_CACHE_TTL_SECONDS)
+    await app_cache.set_json(cache_key, file_job.model_dump(mode="json"), USER_CACHE_TTL_SECONDS, generation=cache_read.generation)
     return file_job
 
 
@@ -114,7 +115,6 @@ async def update_file_job_route(
             detail="File job not found or update violates a database constraint",
         )
 
-    await app_cache.invalidate_admin()
     updated_file_job_read = FileJobRead.model_validate(updated_file_job)
 
     return updated_file_job_read
@@ -135,7 +135,6 @@ async def increment_attempt_count_route(
             detail="File job not found",
         )
 
-    await app_cache.invalidate_admin()
     updated_file_job_read = FileJobRead.model_validate(updated_file_job)
 
     return updated_file_job_read

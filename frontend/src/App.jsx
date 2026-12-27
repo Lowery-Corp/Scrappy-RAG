@@ -15,6 +15,12 @@ import DocumentChat from "./pages/DocumentChat";
 export default function App() {
   const { user, logout, isAuthenticated, authLoading } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  const handleLogout = async () => {
+    const result = await logout();
+    setLogoutError(result.ok ? "" : result.error);
+  };
 
   const navItems = isAuthenticated
     ? [
@@ -86,7 +92,7 @@ export default function App() {
                     {user?.username}
                   </Link>
                   <button
-                    onClick={logout}
+                    onClick={handleLogout}
                     className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 sm:inline-flex dark:text-slate-300 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                   >
                     Sign out
@@ -136,7 +142,7 @@ export default function App() {
                   <button
                     onClick={() => {
                       closeMobileMenu();
-                      logout();
+                      handleLogout();
                     }}
                     className="mt-1 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10"
                   >
@@ -156,6 +162,12 @@ export default function App() {
           )}
         </div>
       </nav>
+
+      {logoutError && (
+        <div role="alert" className="mx-auto max-w-[1600px] px-4 py-2 text-sm text-rose-700 dark:text-rose-300">
+          {logoutError}
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex-1">

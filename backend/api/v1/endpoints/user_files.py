@@ -23,7 +23,8 @@ async def get_user_file(
 ):
     cache_suffix = "all" if file_id is None else str(file_id)
     cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:files:{cache_suffix}"
-    cached_files = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_files = cache_read.value
     if cached_files is not None:
         cached_response = ReadUserFiles.model_validate(cached_files)
         if file_id is not None and not cached_response.files:
@@ -50,6 +51,7 @@ async def get_user_file(
         cache_key,
         response.model_dump(mode="json"),
         USER_CACHE_TTL_SECONDS,
+        generation=cache_read.generation,
     )
     return response
 

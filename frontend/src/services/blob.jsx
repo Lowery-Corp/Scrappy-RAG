@@ -10,6 +10,13 @@ export const getBucketStructure = async () => {
   }
 };
 
+export const getBucketFolder = async (folderPath, offset = 0) => {
+  const response = await api.get("/api/v1/blob/folder", {
+    params: { folder_path: folderPath, limit: 100, offset },
+  });
+  return response.data;
+};
+
 export const syncBucketStructure = async () => {
   try {
     const response = await api.post("/api/v1/blob/sync");

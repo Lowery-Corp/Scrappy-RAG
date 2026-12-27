@@ -4,6 +4,7 @@ from io import BytesIO
 from minio import Minio
 from minio.commonconfig import CopySource
 from minio.deleteobjects import DeleteObject
+from minio.error import S3Error
 from typing import Any, BinaryIO
 
 from core.config import settings
@@ -33,7 +34,7 @@ async def get_bucket_structure(bucket_name: str) -> dict[str, Any]:
     structure: dict[str, Any] = {}
 
     for obj in objects:
-        if not obj.object_name:
+        if not obj.object_name or obj.object_name.startswith("home/.scrappy-staging/"):
             continue
 
         parts = obj.object_name.split("/")
@@ -88,6 +89,24 @@ async def upload_file_to_minio(
         return {"error": str(e), "ok": False}
 
 
+async def object_exists_in_minio(bucket_name: str, object_name: str) -> bool:
+    client = get_minio_client()
+    try:
+        await asyncio.to_thread(client.stat_object, bucket_name, object_name)
+        return True
+    except S3Error as exc:
+        if exc.code in {"NoSuchKey", "NoSuchObject"}:
+            return False
+        raise
+
+
+async def copy_file_in_minio(bucket_name: str, source: str, destination: str) -> None:
+    client = get_minio_client()
+    await asyncio.to_thread(
+        client.copy_object, bucket_name, destination, CopySource(bucket_name, source),
+    )
+
+
 async def create_folder_in_minio(bucket_name: str, folder_path: str) -> dict[str, Any]:
     minio_client = get_minio_client()
     try:
@@ -119,6 +138,8 @@ async def rename_path_in_minio(
         destination = _normalize_path(destination_path)
         if not source or not destination:
             raise ValueError("Source and destination paths are required")
+        if source == destination or (is_folder and destination.startswith(source.rstrip("/") + "/")):
+            raise ValueError("Destination must be outside the source path")
 
         def rename() -> int:
             if is_folder:
@@ -134,20 +155,38 @@ async def rename_path_in_minio(
                 if not objects:
                     raise FileNotFoundError(source)
 
-                copied = 0
-                for obj in objects:
-                    relative_path = obj.object_name.removeprefix(source_prefix)
-                    target = f"{destination_prefix}{relative_path}"
-                    minio_client.copy_object(
-                        bucket_name,
-                        target,
-                        CopySource(bucket_name, obj.object_name),
-                    )
-                    copied += 1
+                copied_targets: list[str] = []
+                can_cleanup_targets = True
+                try:
+                    for obj in objects:
+                        relative_path = obj.object_name.removeprefix(source_prefix)
+                        target = f"{destination_prefix}{relative_path}"
+                        minio_client.copy_object(
+                            bucket_name, target, CopySource(bucket_name, obj.object_name),
+                        )
+                        copied_targets.append(target)
 
-                delete_objects = [DeleteObject(obj.object_name) for obj in objects]
-                list(minio_client.remove_objects(bucket_name, delete_objects))
-                return copied
+                    can_cleanup_targets = False
+                    errors = list(minio_client.remove_objects(
+                        bucket_name, [DeleteObject(obj.object_name) for obj in objects],
+                    ))
+                    if errors:
+                        # Restore original keys before discarding the copied targets.
+                        for obj, target in zip(objects, copied_targets, strict=True):
+                            minio_client.copy_object(
+                                bucket_name, obj.object_name, CopySource(bucket_name, target),
+                            )
+                        can_cleanup_targets = True
+                        raise RuntimeError(f"Could not remove {len(errors)} source objects")
+                    return len(copied_targets)
+                except Exception:
+                    if copied_targets and can_cleanup_targets:
+                        cleanup_errors = list(minio_client.remove_objects(
+                            bucket_name, [DeleteObject(target) for target in copied_targets],
+                        ))
+                        if cleanup_errors:
+                            raise RuntimeError("Folder rename rollback could not remove copied objects")
+                    raise
 
             minio_client.copy_object(
                 bucket_name,

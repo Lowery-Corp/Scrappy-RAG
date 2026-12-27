@@ -66,7 +66,7 @@ export default function FileStoreHeader({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search files"
+              placeholder="Search loaded files"
               className="
                 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3
                 text-sm text-slate-900 caret-slate-900

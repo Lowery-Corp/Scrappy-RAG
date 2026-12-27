@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate, Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 
@@ -8,7 +8,8 @@ export default function CreateUser() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { createUser, isAuthenticated, authError } = useAuth();
+  const submittingRef = useRef(false);
+  const { createUser, isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -16,37 +17,37 @@ export default function CreateUser() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError("");
     setIsLoading(true);
 
-    // Validation
-    if (password !== confirmPassword) {
-      setError("Passwords don't match");
-      setIsLoading(false);
-      return;
-    }
-
-    if (
-      password.length < 8 ||
-      !/[A-Za-z]/.test(password) ||
-      !/[0-9]/.test(password) ||
-      ![..."!@#$%^&*()-_=+[]{}|;:,.<>?/"].some((character) =>
-        password.includes(character),
-      )
-    ) {
-      setError(
-        "Password must be at least 8 characters and include a letter, number, and special character",
-      );
-      setIsLoading(false);
-      return;
-    }
-
     try {
+      if (password !== confirmPassword) {
+        setError("Passwords don't match");
+        return;
+      }
+
+      if (
+        [...password].length < 8 ||
+        !/\p{L}/u.test(password) ||
+        !/\p{Nd}/u.test(password) ||
+        ![..."!@#$%^&*()-_=+[]{}|;:,.<>?/"].some((character) =>
+          password.includes(character),
+        )
+      ) {
+        setError(
+          "Password must be at least 8 characters and include a letter, number, and special character",
+        );
+        return;
+      }
+
       const result = await createUser({ username, password });
       if (!result.ok) {
         setError(result.error || "User creation failed");
       }
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   };
@@ -129,10 +130,6 @@ export default function CreateUser() {
               placeholder="Confirm your password"
             />
           </div>
-          <p className="mt-2 text-sm text-rose-600 dark:text-rose-300">
-            {authError ? "Error: " + authError : ""}
-          </p>
-
           <button
             type="submit"
             disabled={isLoading}

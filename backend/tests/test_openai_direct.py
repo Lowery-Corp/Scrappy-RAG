@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
@@ -36,6 +37,16 @@ class FakeStream:
 
 
 class OpenAIModelTests(unittest.IsolatedAsyncioTestCase):
+    async def test_model_menu_uses_cached_catalog(self):
+        cached = {"chat_models": ["cached-model"], "embedding_models": [], "model_list_errors": []}
+        with (
+            patch.object(models_endpoint.app_cache, "read_json", AsyncMock(return_value=SimpleNamespace(value=cached, generation="0"))),
+            patch.object(models_endpoint, "list_available_models", AsyncMock()) as provider_list,
+        ):
+            result = await models_endpoint.list_models()
+        self.assertEqual(result, cached)
+        provider_list.assert_not_awaited()
+
     async def test_model_menu_combines_proxy_and_openai_models(self):
         with (
             patch.object(local_models, "list_models", AsyncMock(return_value=["qwen3.6-35b-a3b", "qwen3-embedding-0.6b"])),

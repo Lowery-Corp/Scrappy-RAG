@@ -1,17 +1,33 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
   const [newName, setNewName] = useState(renameTarget?.name || "");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
 
   const handleSubmit = async () => {
-    if (newName.trim() && renameTarget) {
-      await onConfirmRename(renameTarget, newName.trim());
-      onClose();
+    if (newName.trim() && renameTarget && !pendingRef.current) {
+      pendingRef.current = true;
+      setPending(true);
+      setError("");
+      try {
+        await onConfirmRename(renameTarget, newName.trim());
+        onClose();
+      } catch (cause) {
+        const detail = cause?.response?.data?.detail;
+        setError(typeof detail === "string" ? detail : "Could not rename the item. Please try again.");
+      } finally {
+        pendingRef.current = false;
+        setPending(false);
+      }
     }
   };
 
   const handleClose = () => {
+    if (pendingRef.current) return;
     setNewName("");
+    setError("");
     onClose();
   };
 
@@ -25,6 +41,7 @@ export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
           Rename {renameTarget?.type === "folder" ? "Folder" : "File"}
         </h2>
         <input
+          aria-label="New name"
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
@@ -32,16 +49,18 @@ export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           autoFocus
         />
+        {error && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
         <div className="mt-5 flex gap-3">
           <button
             onClick={handleClose}
+            disabled={pending}
             className="h-11 flex-1 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
-            disabled={!newName.trim()}
+            disabled={!newName.trim() || pending}
             className="h-11 flex-1 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Rename

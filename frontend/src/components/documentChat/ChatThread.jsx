@@ -1,15 +1,41 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import MarkdownMessage from "./MarkdownMessage";
 
-export default function ChatThread({ messages, username }) {
-  const bottomRef = useRef(null);
+export default function ChatThread({ messages, username, chatId }) {
+  const scrollRef = useRef(null);
+  const previousChatIdRef = useRef(chatId);
+  const followingRef = useRef(true);
+  const [showJump, setShowJump] = useState(false);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages]);
+  useLayoutEffect(() => {
+    const list = scrollRef.current;
+    if (!list) return;
+    if (previousChatIdRef.current !== chatId) {
+      previousChatIdRef.current = chatId;
+      followingRef.current = true;
+    }
+    if (followingRef.current) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [messages, chatId]);
+
+  const handleScroll = (event) => {
+    const list = event.currentTarget;
+    const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 64;
+    followingRef.current = nearBottom;
+    setShowJump(!nearBottom);
+  };
+
+  const jumpToLatest = () => {
+    followingRef.current = true;
+    const list = scrollRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+    setShowJump(false);
+  };
 
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50/70 px-4 py-5 text-left dark:bg-slate-950/40 sm:px-6">
+    <div className="relative min-h-0 flex-1">
+    <div ref={scrollRef} onScroll={handleScroll} className="h-full space-y-4 overflow-y-auto bg-slate-50/70 px-4 py-5 text-left dark:bg-slate-950/40 sm:px-6">
       {messages.length === 0 && (
         <div className="rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/80 px-4 py-3 dark:border-indigo-900 dark:bg-indigo-950/30">
           <p className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
@@ -67,7 +93,12 @@ export default function ChatThread({ messages, username }) {
           </div>
         );
       })}
-      <div ref={bottomRef} aria-hidden="true" />
+    </div>
+    {showJump && (
+      <button type="button" onClick={jumpToLatest} className="absolute bottom-3 right-4 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg hover:bg-indigo-700">
+        Jump to latest
+      </button>
+    )}
     </div>
   );
 }

@@ -130,6 +130,7 @@ export default function FileDisplay({
             const isFolder = item.itemType === "folder";
             const isLoading = isFolder && loadingFolderId === item.id;
             const isSelected = selectedItems.includes(item.id);
+            const ItemLabel = isFolder ? "button" : "div";
 
             return (
               <div
@@ -153,13 +154,8 @@ export default function FileDisplay({
                   />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isFolder) {
-                      handleFolderClick(item);
-                    }
-                  }}
+                <ItemLabel
+                  {...(isFolder ? { type: "button", onClick: () => handleFolderClick(item) } : {})}
                   className={`flex min-w-0 items-center gap-3 text-left ${
                     isFolder ? "cursor-pointer" : "cursor-default"
                   }`}
@@ -178,7 +174,7 @@ export default function FileDisplay({
                       </div>
                     )}
                   </div>
-                </button>
+                </ItemLabel>
 
                 <div className="col-start-3 row-start-1 truncate text-right text-xs text-slate-500 md:col-auto md:row-auto md:pr-3 dark:text-slate-400">
                   {isFolder ? "—" : item.size}

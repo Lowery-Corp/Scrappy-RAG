@@ -106,6 +106,12 @@ async def register_route(
 
     try:
         user_id = uuid.UUID(str(user_created["user_id"]))
+    except (KeyError, TypeError, ValueError):
+        logger.error("Authentication service returned an invalid registration user ID")
+        response.status_code = 502
+        return {"ok": False, "message": "Authentication service returned an invalid user"}
+
+    try:
         await create_user_resources(user_id=user_id, session=session)
     except ResourceProvisioningError:
         logger.exception("Failed to create user resources")

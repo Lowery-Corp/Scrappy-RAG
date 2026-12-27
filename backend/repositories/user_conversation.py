@@ -5,7 +5,9 @@ from typing import Mapping, Any
 
 LLM_INSTRUCTIONS_PATH = (Path(__file__).parent.parent / 'llm_instructions/docs_chat.md').read_text(encoding='utf-8')
 
-from sqlalchemy import and_, delete, func, insert, select, update
+from cache.app_cache import app_cache
+from sqlalchemy import and_, delete, insert, or_, select, update
+from datetime import datetime
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +23,7 @@ from repositories.openai import (
     stream_openai_response_text,
 )
 from repositories.model_repository import create_embedding as create_llm_embedding
+from repositories.chat_retrieval import build_relevant_file_instructions
 from repositories.file_chunk import (
     list_file_chunks,
     list_file_chunk_dimensions,
@@ -36,7 +39,6 @@ from schemas.user_conversation import (
     UserConversationUpdate,
 )
 from core.errors import OwnershipError, ScrappyError
-from core.models import canonical_embedding_model
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +108,7 @@ async def create_user_conversation(
             .values(**new_user_conversation)
             .returning(UserConversation)
         )
-        await session.commit()
+        await session.flush()
         if created_user_conversation is None:
             raise ScrappyError("Failed to create user conversation")
 
@@ -117,14 +119,21 @@ async def create_user_conversation(
             conversation_id=user_conversation_id,
             conversation_message=user_conversation.user_message,
             session=session,
+            commit=False,
         )
         if new_conversation_message is None:
             raise ScrappyError("Failed to create initial conversation message")
 
-        return await _conversation_read(created_user_conversation, session=session, include_messages=True)
+        await session.commit()
     except IntegrityError:
         await session.rollback()
         return None
+    except Exception:
+        await session.rollback()
+        raise
+
+    await app_cache.invalidate_user(user_id)
+    return await _conversation_read(created_user_conversation, session=session, include_messages=True)
 
 
 async def list_user_conversations(
@@ -132,34 +141,29 @@ async def list_user_conversations(
     session: AsyncSession,
     limit: int = 50,
     offset: int = 0,
+    before_created_at: datetime | None = None,
+    before_conversation_id: uuid.UUID | None = None,
 ) -> list[UserConversationRead]:
-    latest_messages = (
-        select(
-            ConversationMessage.user_conversation_id.label("conversation_id"),
-            ConversationMessage.message_text.label("preview"),
-            func.row_number()
-            .over(
-                partition_by=ConversationMessage.user_conversation_id,
-                order_by=ConversationMessage.created_at.desc(),
-            )
-            .label("row_number"),
-        )
-        .subquery()
+    latest_preview = (
+        select(ConversationMessage.message_text)
+        .where(ConversationMessage.user_conversation_id == UserConversation.id)
+        .order_by(ConversationMessage.created_at.desc(), ConversationMessage.id.desc())
+        .limit(1)
+        .correlate(UserConversation)
+        .scalar_subquery()
     )
-    result = await session.execute(
-        select(UserConversation, latest_messages.c.preview)
-        .outerjoin(
-            latest_messages,
+    statement = select(UserConversation, latest_preview.label("preview")).where(UserConversation.user_id == user_id)
+    if before_created_at is not None and before_conversation_id is not None:
+        statement = statement.where(or_(
+            UserConversation.created_at < before_created_at,
             and_(
-                latest_messages.c.conversation_id == UserConversation.id,
-                latest_messages.c.row_number == 1,
+                UserConversation.created_at == before_created_at,
+                UserConversation.conversation_id < before_conversation_id,
             ),
-        )
-        .where(UserConversation.user_id == user_id)
-        .order_by(UserConversation.created_at.desc())
-        .limit(limit)
-        .offset(offset)
-    )
+        ))
+    result = await session.execute(statement.order_by(
+        UserConversation.created_at.desc(), UserConversation.conversation_id.desc(),
+    ).limit(limit).offset(offset if before_created_at is None else 0))
 
     conversation_reads: list[UserConversationRead] = []
     for user_conversation, preview in result.all():
@@ -395,6 +399,7 @@ async def get_or_create_openai_conversation_id(
         .values(openai_conversation_id=openai_conversation_id)
     )
     await session.commit()
+    await app_cache.invalidate_user(user_id)
 
     return {
         "openai_conversation_id": openai_conversation_id,
@@ -409,46 +414,14 @@ async def _build_relevant_file_instructions(
     session: AsyncSession,
     embedding_model: str,
 ) -> str:
-    files_query = select(UserFile).where(
-        UserFile.user_id == user_id,
-        UserFile.status.in_(("complete", "succeeded", "ready", "chunked")),
+    return await build_relevant_file_instructions(
+        user_id, relevant_file_ids, message_text, session, embedding_model,
+        instructions=LLM_INSTRUCTIONS_PATH,
+        create_embedding=create_llm_embedding,
+        list_dimensions=list_file_chunk_dimensions,
+        list_chunks=list_file_chunks,
+        max_chunks=MAX_RETRIEVED_CHUNKS,
     )
-    if relevant_file_ids:
-        files_query = files_query.where(UserFile.file_id.in_(relevant_file_ids))
-    user_files = list(await session.scalars(files_query))
-
-    excerpts: list[str] = []
-    files_by_model: dict[str, list[UserFile]] = {}
-    for user_file in user_files:
-        model = canonical_embedding_model(user_file.embedding_model or embedding_model)
-        files_by_model.setdefault(model, []).append(user_file)
-
-    for model, model_files in files_by_model.items():
-        embedding = await create_llm_embedding(message_text, model=model)
-        file_ids = [user_file.file_id for user_file in model_files]
-        dimensions = await list_file_chunk_dimensions(
-            session=session, file_ids=file_ids,
-        )
-        file_names = {user_file.file_id: user_file.original_filename for user_file in model_files}
-        for dimension in dimensions:
-            if dimension < len(embedding):
-                continue
-            # The worker may zero-pad a model's native vector before storing it.
-            query_embedding = embedding + [0.0] * (dimension - len(embedding))
-            chunks = await list_file_chunks(
-                session=session,
-                file_ids=file_ids,
-                embedding_status="complete",
-                embedding=query_embedding,
-                limit=MAX_RETRIEVED_CHUNKS,
-            )
-            excerpts.extend(
-                f"File: {file_names[chunk.file_id]}, chunk {chunk.chunk_index}\n{chunk.chunk_text}"
-                for chunk in chunks
-            )
-
-    context = "\n\n".join(excerpts) if excerpts else "No document excerpts were retrieved."
-    return f"{LLM_INSTRUCTIONS_PATH}\n\nRetrieved document excerpts:\n{context}"
 
 
 async def create_openai_response_conversation_message(
@@ -546,6 +519,7 @@ async def create_conversation_message(
     conversation_id: uuid.UUID,
     conversation_message: ConversationMessageCreate,
     session: AsyncSession,
+    commit: bool = True,
 ) -> ConversationMessageRead | None:
     user_conversation = await session.scalar(
         select(UserConversation).where(
@@ -567,11 +541,14 @@ async def create_conversation_message(
         )
         .returning(ConversationMessage)
     )
-    await session.commit()
+    if commit:
+        await session.commit()
 
     if created_conversation_message is None:
         return None
 
+    if commit:
+        await app_cache.invalidate_user(user_id)
     return ConversationMessageRead.model_validate(created_conversation_message)
 
 

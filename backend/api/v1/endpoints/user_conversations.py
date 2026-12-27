@@ -1,5 +1,6 @@
 import json
 import uuid
+from datetime import datetime
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -194,11 +195,16 @@ async def create_user_conversation_stream_route(
 async def list_user_conversations_route(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    before_created_at: datetime | None = None,
+    before_conversation_id: uuid.UUID | None = None,
     current_user: AuthorizedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> list[UserConversationRead]:
-    cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:conversations:list:{limit}:{offset}"
-    cached_conversations = await app_cache.get_json(cache_key)
+    if (before_created_at is None) != (before_conversation_id is None):
+        raise HTTPException(status_code=400, detail="Both conversation cursor fields are required")
+    cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:conversations:list:{limit}:{offset}:{before_created_at}:{before_conversation_id}"
+    cache_read = await app_cache.read_json(cache_key)
+    cached_conversations = cache_read.value
     if cached_conversations is not None:
         return [UserConversationRead.model_validate(item) for item in cached_conversations]
 
@@ -207,11 +213,14 @@ async def list_user_conversations_route(
         session=session,
         limit=limit,
         offset=offset,
+        before_created_at=before_created_at,
+        before_conversation_id=before_conversation_id,
     )
     await app_cache.set_json(
         cache_key,
         [conversation.model_dump(mode="json") for conversation in conversations],
         USER_CACHE_TTL_SECONDS,
+        generation=cache_read.generation,
     )
     return conversations
 
@@ -224,7 +233,8 @@ async def get_user_conversation_route(
     session: AsyncSession = Depends(get_session),
 ) -> UserConversationRead:
     cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:conversation:{conversation_id}:messages:{int(get_messages)}"
-    cached_conversation = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_conversation = cache_read.value
     if cached_conversation is not None:
         return UserConversationRead.model_validate(cached_conversation)
 
@@ -245,6 +255,7 @@ async def get_user_conversation_route(
         cache_key,
         user_conversation.model_dump(mode="json"),
         USER_CACHE_TTL_SECONDS,
+        generation=cache_read.generation,
     )
     return user_conversation
 
@@ -402,7 +413,8 @@ async def list_conversation_messages_route(
     session: AsyncSession = Depends(get_session),
 ) -> list[ConversationMessageRead]:
     cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:conversation:{conversation_id}:messages:list"
-    cached_messages = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_messages = cache_read.value
     if cached_messages is not None:
         return [ConversationMessageRead.model_validate(item) for item in cached_messages]
 
@@ -415,6 +427,7 @@ async def list_conversation_messages_route(
         cache_key,
         [message.model_dump(mode="json") for message in messages],
         USER_CACHE_TTL_SECONDS,
+        generation=cache_read.generation,
     )
     return messages
 
@@ -427,7 +440,8 @@ async def get_conversation_message_route(
     session: AsyncSession = Depends(get_session),
 ) -> ConversationMessageRead:
     cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:conversation:{conversation_id}:message:{message_id}"
-    cached_message = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_message = cache_read.value
     if cached_message is not None:
         return ConversationMessageRead.model_validate(cached_message)
 
@@ -448,6 +462,7 @@ async def get_conversation_message_route(
         cache_key,
         conversation_message.model_dump(mode="json"),
         USER_CACHE_TTL_SECONDS,
+        generation=cache_read.generation,
     )
     return conversation_message
 

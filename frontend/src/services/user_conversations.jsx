@@ -1,35 +1,5 @@
 import { api, notifySessionExpired } from "./api";
-
-
-const parseStreamEvent = (rawEvent) => {
-  const lines = rawEvent.split("\n");
-  let event = "message";
-  const dataLines = [];
-
-  for (const line of lines) {
-    if (line.startsWith("event: ")) {
-      event = line.slice(7);
-    } else if (line.startsWith("data: ")) {
-      dataLines.push(line.slice(6));
-    }
-  }
-
-  if (dataLines.length === 0) {
-    return null;
-  }
-
-  try {
-    return {
-      event,
-      data: JSON.parse(dataLines.join("\n")),
-    };
-  } catch {
-    return {
-      event: "error",
-      data: { detail: "Malformed streaming event" },
-    };
-  }
-};
+import { readSseEvents } from "./conversation_stream";
 
 const readConversationStream = async (response, handlers = {}) => {
   if (response.status === 401) {
@@ -41,48 +11,7 @@ const readConversationStream = async (response, handlers = {}) => {
     throw new Error(await response.text());
   }
 
-  const reader = response.body?.getReader();
-  if (!reader) {
-    throw new Error("Streaming responses are not supported in this browser.");
-  }
-
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-
-    buffer += decoder.decode(value, { stream: true });
-    const events = buffer.split("\n\n");
-    buffer = events.pop() ?? "";
-
-    for (const rawEvent of events) {
-      const parsedEvent = parseStreamEvent(rawEvent);
-      if (!parsedEvent) {
-        continue;
-      }
-
-      const handler = handlers[parsedEvent.event];
-      if (handler) {
-        handler(parsedEvent.data);
-      }
-
-      if (parsedEvent.event === "error") {
-        throw new Error(parsedEvent.data.detail ?? "Streaming response failed.");
-      }
-    }
-  }
-
-  if (buffer.trim()) {
-    const parsedEvent = parseStreamEvent(buffer);
-    const handler = parsedEvent ? handlers[parsedEvent.event] : null;
-    if (handler) {
-      handler(parsedEvent.data);
-    }
-  }
+  await readSseEvents(response.body, handlers);
 };
 
 const postConversationStream = async (path, body, handlers) => {
@@ -95,17 +24,18 @@ const postConversationStream = async (path, body, handlers) => {
     body: JSON.stringify(body),
   });
 
-  try {
-    await readConversationStream(response, handlers);
-  } finally {
-    handlers.done?.();
-  }
+  await readConversationStream(response, handlers);
 };
 
-export const getUserConversations = async ({ limit = 50, offset = 0 } = {}) => {
+export const getUserConversations = async ({ limit = 50, offset = 0, beforeCreatedAt, beforeConversationId } = {}) => {
   try {
     const response = await api.get("/api/v1/conversations", {
-      params: { limit, offset },
+      params: {
+        limit,
+        ...(beforeCreatedAt && beforeConversationId
+          ? { before_created_at: beforeCreatedAt, before_conversation_id: beforeConversationId }
+          : { offset }),
+      },
     });
     return response.data;
   } catch (error) {

@@ -9,13 +9,13 @@ export default function UploadProgress({ uploadProgress, fileUploadCounter }) {
       {Object.entries(uploadProgress).map(([fileId, progress]) => (
         <div key={fileId} className="mb-2">
           <div className="mb-1 flex justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-            <span>Uploading...</span>
-            <span>{progress}%</span>
+            <span className="truncate pr-2">{progress.name}</span>
+            <span>{progress.percent}%</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
             <div
               className="h-2 rounded-full bg-indigo-600 transition-all duration-300"
-              style={{ width: `${progress}%` }}
+              style={{ width: `${progress.percent}%` }}
             />
           </div>
         </div>
