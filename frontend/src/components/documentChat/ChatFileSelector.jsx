@@ -99,7 +99,7 @@ export default function ChatFileSelector({
     <aside className={`flex w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white/95 shadow-lg dark:border-zinc-700 dark:bg-zinc-800/95 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:shadow-none xl:w-80 ${className}`}>
       <div className="shrink-0 border-b border-zinc-200 p-3 text-left dark:border-zinc-700">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-base font-medium text-zinc-900 dark:text-white">
+          <h2 className="m-0 text-base font-medium text-zinc-900 dark:text-cream">
             Your Files
           </h2>
 
@@ -118,7 +118,7 @@ export default function ChatFileSelector({
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search files..."
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-orange-900"
+            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 dark:border-zinc-600 dark:bg-zinc-900 dark:text-cream dark:focus:ring-orange-900"
           />
         </label>
       </div>
@@ -126,7 +126,7 @@ export default function ChatFileSelector({
       <div className="max-h-[28%] shrink-0 overflow-hidden border-b border-zinc-200 px-3 py-2 text-left dark:border-zinc-700">
         { selectedChatId ?
           <>
-            <h2 className="m-0 px-2 text-xs font-normal tracking-wide text-zinc-500 dark:text-zinc-400">
+            <h2 className="m-0 px-2 text-xs font-normal tracking-wide text-zinc-500 dark:text-cream-muted/80">
               Selected Files
             </h2>
             <div className="mt-1.5 max-h-[calc(100%-1.25rem)] overflow-y-auto pr-1">
@@ -156,11 +156,11 @@ export default function ChatFileSelector({
                           className="w-full min-w-0 text-left"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-zinc-800 dark:text-zinc-100">
+                            <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-zinc-800 dark:text-cream">
                               {fileName}
                             </p>
 
-                            <span className="hidden shrink-0 text-xs font-normal text-zinc-400 dark:text-zinc-500 xl:inline">
+                            <span className="hidden shrink-0 text-xs font-normal text-zinc-400 dark:text-cream-muted/70 xl:inline">
                               {updatedAt}
                             </span>
                           </div>
@@ -170,7 +170,7 @@ export default function ChatFileSelector({
                   })}
                 </div>
               ) : (
-                <p className="text-xs font-normal text-zinc-400 dark:text-zinc-500">
+                <p className="text-xs font-normal text-zinc-400 dark:text-cream-muted/70">
                   {searchQuery
                     ? "No selected files match your search"
                     : "No files selected"}
@@ -178,14 +178,14 @@ export default function ChatFileSelector({
               )}
             </div>
           </>
-        : <p className="text-xs font-normal text-zinc-400 dark:text-zinc-500">
+        : <p className="text-xs font-normal text-zinc-400 dark:text-cream-muted/70">
             Select files to attach to your new chat.
           </p>
         }
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2">
-        <h2 className="m-0 shrink-0 px-2 text-xs font-normal tracking-wide text-zinc-500 dark:text-zinc-400">
+        <h2 className="m-0 shrink-0 px-2 text-xs font-normal tracking-wide text-zinc-500 dark:text-cream-muted/80">
           All Files
         </h2>
 
@@ -216,11 +216,11 @@ export default function ChatFileSelector({
                       className="w-full min-w-0 text-left"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-zinc-800 dark:text-zinc-100">
+                        <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-zinc-800 dark:text-cream">
                           {fileName}
                         </p>
 
-                        <span className="hidden shrink-0 text-xs font-normal text-zinc-400 dark:text-zinc-500 xl:inline">
+                        <span className="hidden shrink-0 text-xs font-normal text-zinc-400 dark:text-cream-muted/70 xl:inline">
                           {updatedAt}
                         </span>
                       </div>
@@ -230,7 +230,7 @@ export default function ChatFileSelector({
               })}
             </div>
           ) : (
-            <p className="px-2 py-1 text-xs font-normal text-zinc-400 dark:text-zinc-500">
+            <p className="px-2 py-1 text-xs font-normal text-zinc-400 dark:text-cream-muted/70">
               {searchQuery ? "No files match your search" : "No available files"}
             </p>
           )}

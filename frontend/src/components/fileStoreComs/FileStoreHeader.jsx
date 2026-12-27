@@ -24,11 +24,11 @@ export default function FileStoreHeader({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600 dark:text-orange-300">
             Workspace
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950 dark:text-cream">
             File store
           </h1>
 
-          <div className="mt-1 flex flex-wrap items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="mt-1 flex flex-wrap items-center gap-1 text-sm text-zinc-500 dark:text-cream-muted/80">
             <button
               onClick={() => onPathChange("/")}
             className="rounded-md px-1.5 py-0.5 font-medium transition hover:bg-zinc-100 hover:text-orange-600 dark:hover:bg-zinc-800 dark:hover:text-orange-300"
@@ -58,7 +58,7 @@ export default function FileStoreHeader({
 
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
           <div className="relative w-full lg:w-72">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-zinc-400 dark:text-zinc-500">
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-zinc-400 dark:text-cream-muted/70">
               <span aria-hidden="true">⌕</span>
             </span>
 
@@ -74,7 +74,7 @@ export default function FileStoreHeader({
                 outline-none transition
                 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10
                 dark:border-zinc-700 dark:bg-zinc-800
-                dark:text-zinc-100 dark:caret-zinc-100
+                dark:text-cream dark:caret-zinc-100
                 dark:placeholder:text-zinc-400
               "
             />
@@ -83,12 +83,12 @@ export default function FileStoreHeader({
           <div className="flex flex-wrap items-center gap-2">
             <NewFolderButton
               onNewFolder={onNewFolder}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 text-sm font-semibold text-zinc-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-orange-500/50 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 text-sm font-semibold text-zinc-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream-muted dark:hover:border-orange-500/50 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
             />
 
             <SyncBlogButton
               onSync={onSync}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 text-sm font-semibold text-zinc-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-orange-500/50 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 text-sm font-semibold text-zinc-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream-muted dark:hover:border-orange-500/50 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
             />
 
             <UploadFileButton
@@ -99,7 +99,7 @@ export default function FileStoreHeader({
             {hasOnlyOneFolderSelected && (
               <button
                 onClick={onOpenFolder}
-                className="inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-white px-3.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                className="inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-white px-3.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream-muted dark:hover:bg-zinc-700"
               >
                 Open
               </button>

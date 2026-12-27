@@ -50,7 +50,7 @@ export default function UploadFileButton({ onFileUpload, className = "" }) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-orange-50 hover:text-orange-700 dark:text-zinc-200 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-orange-50 hover:text-orange-700 dark:text-cream-muted dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
           >
             Upload Files
           </button>
@@ -58,7 +58,7 @@ export default function UploadFileButton({ onFileUpload, className = "" }) {
           <button
             type="button"
             onClick={() => folderInputRef.current?.click()}
-            className="mt-1 block w-full rounded-lg border-t border-zinc-100 px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+            className="mt-1 block w-full rounded-lg border-t border-zinc-100 px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-800 dark:text-cream-muted dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
           >
             Upload Folder
           </button>

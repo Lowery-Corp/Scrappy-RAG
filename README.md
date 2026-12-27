@@ -11,7 +11,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - `Welcome, {username}` is a clickable button that routes to the landing page.
 - The standalone Home page is no longer used by the router; `/` and `/home` render About.
 - About now leads with the upload-to-answer workflow and directs signed-in users to the file store or chat. Visitors see account creation and a workflow overview.
-- The interface uses a dark charcoal and orange theme across navigation, account pages, the file store, and document chat. Status and error messages retain distinct colors.
+- The interface uses black and charcoal surfaces, orange actions, and cream text and secondary accents across navigation, account pages, the file store, and document chat. Status and error messages retain distinct colors.
 
 ### File Store
 - Users can upload files into a protected file store.

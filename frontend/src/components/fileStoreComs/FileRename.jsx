@@ -37,7 +37,7 @@ export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4 backdrop-blur-sm" onMouseDown={(event) => event.target === event.currentTarget && handleClose()}>
       <div role="dialog" aria-modal="true" aria-labelledby="rename-title" className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-orange-600 dark:text-orange-300">File store</p>
-        <h2 id="rename-title" className="mb-5 mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white">
+        <h2 id="rename-title" className="mb-5 mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-cream">
           Rename {renameTarget?.type === "folder" ? "Folder" : "File"}
         </h2>
         <input
@@ -45,7 +45,7 @@ export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+          className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream"
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           autoFocus
         />
@@ -54,7 +54,7 @@ export default function FileRename({ renameTarget, onClose, onConfirmRename }) {
           <button
             onClick={handleClose}
             disabled={pending}
-            className="h-11 flex-1 rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="h-11 flex-1 rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-cream-muted dark:hover:bg-zinc-800"
           >
             Cancel
           </button>

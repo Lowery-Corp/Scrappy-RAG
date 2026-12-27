@@ -156,10 +156,10 @@ export default function ChatSidebar({
     <aside aria-label="Chats sidebar" className={`flex w-full flex-col rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:h-[calc(100vh-4.25rem)] lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-l-0 lg:shadow-none ${collapsed ? "lg:w-14" : "lg:w-80"}`}>
       {collapsed ? (
         <div className="flex items-center gap-2 p-2 lg:flex-col">
-          <button type="button" onClick={onToggleCollapsed} aria-label="Expand chats sidebar" aria-expanded="false" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-lg font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
+          <button type="button" onClick={onToggleCollapsed} aria-label="Expand chats sidebar" aria-expanded="false" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-lg font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-cream-muted dark:hover:bg-zinc-800">
             →
           </button>
-          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 lg:py-2 lg:[writing-mode:vertical-rl]">Chats</span>
+          <span className="text-xs font-semibold text-zinc-500 dark:text-cream-muted/80 lg:py-2 lg:[writing-mode:vertical-rl]">Chats</span>
           <button type="button" onClick={() => newChat()} aria-label="New chat" className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-700 text-lg font-semibold text-white hover:bg-orange-800 lg:ml-0">
             +
           </button>
@@ -172,7 +172,7 @@ export default function ChatSidebar({
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-orange-600 dark:text-orange-300">
               Document Chat
             </p>
-            <h2 className="m-0 text-xl font-bold tracking-tight text-zinc-950 dark:text-white">
+            <h2 className="m-0 text-xl font-bold tracking-tight text-zinc-950 dark:text-cream">
               Chats
             </h2>
           </div>
@@ -185,7 +185,7 @@ export default function ChatSidebar({
             >
               New
             </button>
-            <button type="button" onClick={collapseSidebar} aria-label="Collapse chats sidebar" aria-expanded="true" className="rounded-lg border border-zinc-200 px-2.5 py-1 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
+            <button type="button" onClick={collapseSidebar} aria-label="Collapse chats sidebar" aria-expanded="true" className="rounded-lg border border-zinc-200 px-2.5 py-1 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-cream-muted dark:hover:bg-zinc-800">
               ←
             </button>
           </div>
@@ -198,7 +198,7 @@ export default function ChatSidebar({
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search loaded chats"
-            className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:bg-zinc-950"
+            className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-cream dark:focus:bg-zinc-950"
           />
         </label>
 
@@ -206,7 +206,7 @@ export default function ChatSidebar({
         <div className="mt-2 flex items-center justify-between gap-1.5">
           <button
             type="button"
-            className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-cream-muted dark:hover:bg-zinc-800"
             onClick={() => {
               // toggle multi-select mode
               setMultiSelectMode(!multiSelectMode);
@@ -222,7 +222,7 @@ export default function ChatSidebar({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-cream-muted dark:hover:bg-zinc-800"
                 onClick={toggleSelectAll}
                 disabled={filteredChatIds.length === 0}
               >
@@ -295,23 +295,23 @@ export default function ChatSidebar({
                   className="min-w-0 flex-1 text-left"
                 >
                   <div className="flex items-start justify-between gap-1.5">
-                    <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-semibold text-zinc-900 dark:text-white">
+                    <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-semibold text-zinc-900 dark:text-cream">
                       {chatName}
                     </span>
 
-                    <span className="shrink-0 text-[10px] leading-4 text-zinc-500 dark:text-zinc-400">
+                    <span className="shrink-0 text-[10px] leading-4 text-zinc-500 dark:text-cream-muted/80">
                       {updatedAt}
                     </span>
                   </div>
 
-                  <p className="mt-0.5 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-zinc-600 dark:text-zinc-300">
+                  <p className="mt-0.5 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-zinc-600 dark:text-cream-muted">
                     {chatPreview}
                   </p>
                 </button>
               </div>
 
               <div className="mt-1.5 flex items-center justify-between gap-1.5">
-                <div className="inline-flex rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
+                <div className="inline-flex rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-700 dark:text-cream-muted">
                   {relevantFilesCount} documents
                 </div>
 
@@ -331,7 +331,7 @@ export default function ChatSidebar({
         })}
 
         {filteredChats.length === 0 && (
-          <p className="px-2 py-3 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="px-2 py-3 text-sm text-zinc-500 dark:text-cream-muted/80">
             {searchQuery ? "No loaded chats match your search. Load older chats to search them." : "No chats yet."}
           </p>
         )}
