@@ -214,8 +214,13 @@ async function setup(browser, state, viewport = { width: 1440, height: 900 }) {
 }
 
 async function check(name, task) {
-  await task();
-  console.log(`PASS ${name}`);
+  try {
+    await task();
+    console.log(`PASS ${name}`);
+  } catch (error) {
+    console.error(`FAIL ${name}: ${error?.name || "Error"}`);
+    throw error;
+  }
 }
 
 const browser = await chromium.launch({

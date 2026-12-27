@@ -148,7 +148,20 @@ jobs:
 
       - name: Run frontend browser tests
         working-directory: frontend
-        run: npm run test:ui
+        run: npm run test:ui 2>&1 | tee "$RUNNER_TEMP/scrappy-ui-tests.log"
+
+      - name: Report failed frontend browser check
+        if: failure()
+        run: |
+          if grep -q '^FAIL ' "$RUNNER_TEMP/scrappy-ui-tests.log"; then
+            grep '^FAIL ' "$RUNNER_TEMP/scrappy-ui-tests.log" | while IFS= read -r line; do
+              printf '::error title=Frontend browser check::%s\n' "$line"
+            done
+          elif grep -q 'browserType.launch:' "$RUNNER_TEMP/scrappy-ui-tests.log"; then
+            echo '::error title=Frontend browser check::Chromium launch failed'
+          else
+            echo '::error title=Frontend browser check::Suite failed before reporting a check name'
+          fi
 
       - name: Run frontend lint
         working-directory: frontend
