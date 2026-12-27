@@ -60,13 +60,13 @@ class AppCacheTests(unittest.IsolatedAsyncioTestCase):
         original_client = redis_manager._client
         redis_manager._client = redis  # type: ignore[assignment]
         try:
-            await cache.set_json("scrappy:v1:user:one:files:all", {"value": 1}, 30)
-            await cache.set_json("scrappy:v1:user:two:files:all", {"value": 2}, 30)
+            await cache.set_json(f"{CACHE_PREFIX}:user:one:files:all", {"value": 1}, 30)
+            await cache.set_json(f"{CACHE_PREFIX}:user:two:files:all", {"value": 2}, 30)
             await cache.invalidate_user("one")
 
-            self.assertIsNone(await cache.get_json("scrappy:v1:user:one:files:all"))
+            self.assertIsNone(await cache.get_json(f"{CACHE_PREFIX}:user:one:files:all"))
             self.assertEqual(
-                await cache.get_json("scrappy:v1:user:two:files:all"),
+                await cache.get_json(f"{CACHE_PREFIX}:user:two:files:all"),
                 {"value": 2},
             )
         finally:

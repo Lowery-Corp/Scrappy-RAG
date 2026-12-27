@@ -280,8 +280,8 @@ jobs:
               sleep 2
             done
             echo "Checking Scrappy-to-worker connectivity"
-            docker compose $COMPOSE_FILES exec -T backend curl --fail --silent --show-error \
-              --max-time 10 http://100.92.3.100:8001/health/ready
+            docker compose $COMPOSE_FILES exec -T backend python -c \
+              'import json, urllib.request; response = urllib.request.urlopen("http://100.92.3.100:8001/health/ready", timeout=10); assert json.load(response).get("status") == "ok", "Worker database is not ready"'
             docker compose $COMPOSE_FILES ps
 
   smoke-ui:

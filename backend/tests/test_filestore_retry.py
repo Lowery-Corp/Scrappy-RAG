@@ -54,7 +54,25 @@ async def test_retry_keeps_file_available_when_worker_is_unavailable():
         )
     assert result["ok"] is False
     assert result["processing_status"] == "pending"
+    assert "Worker connection failed" in result["message"]
     session.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_retry_reports_worker_http_status_without_worker_response_body():
+    user_id, file_id, _, session = retry_fixture()
+    with patch.object(
+        filestore, "enqueue_file_ingestion_task",
+        AsyncMock(side_effect=TaskQueueError("rejected", status_code=503)),
+    ), patch.object(filestore.app_cache, "invalidate_user", AsyncMock()), \
+         patch.object(filestore.app_cache, "invalidate_admin", AsyncMock()):
+        result = await filestore.retry_file_ingestion(
+            user_id=user_id, file_id=file_id,
+            access_token="test-session", session=session,
+        )
+    assert result["processing_status"] == "pending"
+    assert "HTTP 503" in result["message"]
+    assert "rejected" not in result["message"]
 
 
 @pytest.mark.asyncio

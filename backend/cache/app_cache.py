@@ -9,7 +9,7 @@ from cache.redis import redis_manager
 
 logger = logging.getLogger(__name__)
 
-CACHE_PREFIX = "scrappy:v1"
+CACHE_PREFIX = "scrappy:v2"
 CACHE_TTL_SECONDS = 60 * 60
 USER_CACHE_TTL_SECONDS = CACHE_TTL_SECONDS
 ADMIN_CACHE_TTL_SECONDS = CACHE_TTL_SECONDS

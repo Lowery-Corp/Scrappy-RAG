@@ -358,7 +358,7 @@ async def add_file_to_bucketstore(
     except Exception as exc:
         if isinstance(exc, TaskQueueError):
             logger.warning(
-                "Could not submit uploaded file to worker",
+                "Could not submit uploaded file to worker: %s", exc,
                 extra={"file_id": str(new_user_file.file_id), "worker_status": exc.status_code},
             )
         else:
@@ -455,10 +455,11 @@ async def retry_file_ingestion(
         )
     except TaskQueueError as exc:
         logger.warning(
-            "Retry could not dispatch file ingestion",
+            "Retry could not dispatch file ingestion: %s", exc,
             extra={"file_id": str(file_id), "worker_status": exc.status_code},
         )
-        return {"ok": False, "processing_status": "pending", "message": "Processing is unavailable. Please retry shortly."}
+        reason = f"Worker returned HTTP {exc.status_code}." if exc.status_code else "Worker connection failed."
+        return {"ok": False, "processing_status": "pending", "message": f"Processing is unavailable. {reason} Please retry shortly."}
 
     try:
         await update_file_job(

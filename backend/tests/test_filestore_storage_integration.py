@@ -12,10 +12,12 @@ from sqlalchemy import delete, select
 
 from core.errors import StorageOperationError
 from db.session import AsyncSessionLocal, engine
+from models.file_job import FileJob
 from models.user_file import UserFile
 from models.user_filestore import UserFileStore
 from repositories import filestore
 from repositories.minio import get_minio_client, object_exists_in_minio
+from repositories.task_queue import QueuedTask
 
 
 @unittest.skipUnless(
@@ -97,6 +99,51 @@ class FileStoreStorageIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
         store = await self.session.scalar(select(UserFileStore).where(UserFileStore.user_id == self.user_id))
         self.assertNotIn("reupload-test.pdf", store.bucket_structure)
+
+    async def test_pending_upload_can_be_queued_without_reuploading(self):
+        contents = b"%PDF-1.4\nretry integration document"
+        upload = SimpleNamespace(
+            filename="retry-integration.pdf", size=len(contents),
+            content_type="application/pdf", file=io.BytesIO(contents), seek=AsyncMock(),
+        )
+        with patch.object(
+            filestore, "enqueue_file_ingestion_task",
+            AsyncMock(side_effect=filestore.TaskQueueError("test worker unavailable")),
+        ):
+            uploaded = await filestore.add_file_to_bucketstore(
+                self.user_id, "/", upload, self.session, "test-token",
+                "openai:text-embedding-3-small",
+            )
+        self.assertEqual(uploaded["processing_status"], "pending")
+        file_id = uuid.UUID(uploaded["file_id"])
+        job_id = uuid.UUID(uploaded["file_job_id"])
+        self.assertTrue(await object_exists_in_minio(self.bucket_name, "home/retry-integration.pdf"))
+        folder = await filestore.list_user_bucketstore_folder(
+            self.user_id, "/", 100, 0, self.session,
+        )
+        self.assertEqual(folder["items"][0]["metadata"]["file_id"], str(file_id))
+
+        with patch.object(
+            filestore, "enqueue_file_ingestion_task",
+            AsyncMock(return_value=QueuedTask("integration-worker-task", "documents.process")),
+        ) as enqueue:
+            retried = await filestore.retry_file_ingestion(
+                user_id=self.user_id, file_id=file_id,
+                access_token="fresh-test-token", session=self.session,
+            )
+        self.assertEqual(retried["processing_status"], "queued")
+        self.assertEqual(enqueue.await_args.kwargs["file_job_id"], job_id)
+        self.assertEqual(enqueue.await_args.kwargs["embedding_model"], "openai:text-embedding-3-small")
+        self.assertEqual(enqueue.await_args.kwargs["access_token"], "fresh-test-token")
+        job = await self.session.scalar(select(FileJob).where(FileJob.job_id == job_id))
+        self.assertEqual(job.status, "queued")
+        self.assertEqual(job.worker_id, "integration-worker-task")
+        self.assertEqual((await self._file_row("home/retry-integration.pdf")).file_id, file_id)
+
+        self.assertTrue((await filestore.delete_file_from_bucketstore(
+            self.user_id, "/retry-integration.pdf", self.session,
+        ))["ok"])
+        self.assertFalse(await object_exists_in_minio(self.bucket_name, "home/retry-integration.pdf"))
 
     async def test_sync_imports_untracked_objects_once(self):
         await asyncio.to_thread(self.client.make_bucket, self.bucket_name)
