@@ -15,7 +15,9 @@ DEFAULT_FILE_INGESTION_QUEUE = "async-worker"
 
 
 class TaskQueueError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,11 @@ async def enqueue_file_ingestion_task(
         response = await http_client.post(endpoint, json=payload, headers=headers)
         response.raise_for_status()
         data: dict[str, Any] = response.json()
+    except httpx.HTTPStatusError as exc:
+        raise TaskQueueError(
+            "Async Worker Service rejected document task",
+            status_code=exc.response.status_code,
+        ) from exc
     except httpx.HTTPError as exc:
         raise TaskQueueError("Could not submit document task to Async Worker Service") from exc
 

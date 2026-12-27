@@ -71,3 +71,22 @@ async def test_document_ingestion_maps_async_worker_errors(monkeypatch):
             file_job_id=uuid.uuid4(),
             access_token="vault-token",
         )
+
+
+@pytest.mark.asyncio
+async def test_document_ingestion_records_worker_http_status_without_response_body(monkeypatch):
+    request = httpx.Request("POST", "http://async-worker:8001/api/v1/tasks")
+    response = httpx.Response(401, request=request, json={"detail": "Sensitive worker response"})
+
+    async def fake_post(*args, **kwargs):
+        return response
+
+    monkeypatch.setattr(task_queue.settings, "offload_api_url", "http://async-worker:8001")
+    monkeypatch.setattr(task_queue.http_client, "post", fake_post)
+    with pytest.raises(task_queue.TaskQueueError) as error:
+        await task_queue.enqueue_file_ingestion_task(
+            file_id=uuid.uuid4(), storage_key="home/report.pdf", user_id=uuid.uuid4(),
+            file_job_id=uuid.uuid4(), access_token="vault-token",
+        )
+    assert error.value.status_code == 401
+    assert "Sensitive worker response" not in str(error.value)

@@ -37,6 +37,11 @@ export const deleteFile = async (file_path) => {
   }
 };
 
+export const retryFileProcessing = async (fileId) => {
+  const response = await api.post(`/api/v1/blob/retry/${encodeURIComponent(fileId)}`);
+  return response.data;
+};
+
 export const bulkDeleteFiles = async (folder_path) => {
   try {
     const response = await api.delete("/api/v1/blob/bulk-delete", {

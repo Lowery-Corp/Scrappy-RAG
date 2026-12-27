@@ -7,6 +7,8 @@ export default function FileDisplay({
   onToggleSelection,
   onDoubleClickFolder,
   onStartRename,
+  onRetryProcessing,
+  retryingFileIds = [],
   isDragOver,
   onDrop,
   onDragOver,
@@ -202,6 +204,17 @@ export default function FileDisplay({
                 </div>
 
                 <div className="col-start-3 row-start-2 flex justify-end md:col-auto md:row-auto">
+                  {!isFolder && item.file_id && ["uploaded", "failed"].includes(String(item.status).toLowerCase()) && (
+                    <button
+                      type="button"
+                      onClick={() => onRetryProcessing(item)}
+                      disabled={retryingFileIds.includes(item.file_id)}
+                      className="rounded-lg px-2 py-1 text-xs font-medium text-orange-300 transition hover:bg-orange-500/10 disabled:opacity-50"
+                      aria-label={`Retry processing ${item.name}`}
+                    >
+                      {retryingFileIds.includes(item.file_id) ? "Retrying…" : "Retry processing"}
+                    </button>
+                  )}
                   {!isFolder || !isLoading ? (
                     <button
                       onClick={(e) => {

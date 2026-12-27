@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from typing import Any
 
@@ -14,6 +16,7 @@ from repositories.filestore import (
     get_user_bucketstore_structure,
     list_user_bucketstore_folder,
     add_file_to_bucketstore,
+    retry_file_ingestion,
     create_folder_in_bucketstore,
     delete_file_from_bucketstore,
     delete_folder_from_bucketstore,
@@ -139,9 +142,32 @@ async def upload_file(
         )
 
     await app_cache.invalidate_user(current_user.id)
-    return {
-        "ok": True,
-    }
+    return insert_status
+
+
+@router.post("/retry/{file_id}")
+async def retry_uploaded_file(
+    file_id: uuid.UUID,
+    request: Request,
+    current_user: AuthorizedUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    result = await retry_file_ingestion(
+        user_id=current_user.id,
+        file_id=file_id,
+        access_token=request.cookies.get(settings.cookie_key, ""),
+        session=session,
+    )
+    if not result["ok"]:
+        code = status.HTTP_503_SERVICE_UNAVAILABLE if result.get("processing_status") == "pending" else (
+            status.HTTP_404_NOT_FOUND if result["message"] == "File not found" else status.HTTP_409_CONFLICT
+        )
+        raise HTTPException(
+            status_code=code,
+            detail=result["message"],
+        )
+    await app_cache.invalidate_user(current_user.id)
+    return result
 
 
 @router.delete("/delete")

@@ -13,7 +13,8 @@ function fixture() {
   return {
     authenticated: true, failChats: false, failFiles: false, failModels: false,
     failCreateFolder: false, failRename: false, failBlob: false, failUpload: false,
-    failSync: false, failDelete: false,
+    failSync: false, failDelete: false, pendingUpload: false, failRetry: false,
+    fileStatuses: {},
     streamError: false, failRegister: false, failLogin: false, delayRegister: false,
     delayChat1Messages: false, delayFileToggle: false, failFileToggle: false,
     delayMessageStream: false, failLogout: false, longMessages: false,
@@ -159,7 +160,7 @@ async function setup(browser, state, viewport = { width: 1440, height: 900 }) {
       return route.fulfill(json({
         items: entries.slice(offset, offset + limit).map(([name, value]) => ({
           name, path: `${folderPath}${name}`, type: value && typeof value === "object" ? "folder" : "file",
-          metadata: { status: "complete", file_size_bytes: 256, created_at: "2026-01-01T00:00:00Z" },
+          metadata: { status: state.fileStatuses[name] || "complete", file_id: id(99), file_size_bytes: 256, created_at: "2026-01-01T00:00:00Z" },
         })),
         total: entries.length, next_offset: offset + limit < entries.length ? offset + limit : null,
       }));
@@ -193,7 +194,13 @@ async function setup(browser, state, viewport = { width: 1440, height: 900 }) {
       for (const part of folderParts) target = target[part] ??= {};
       if (Object.hasOwn(target, filename)) return route.fulfill(json({ detail: "A file with this path already exists" }, 409));
       target[filename] = null;
-      return route.fulfill(json({ ok: true }));
+      state.fileStatuses[filename] = state.pendingUpload ? "uploaded" : "processing";
+      return route.fulfill(json({ ok: true, file_id: id(99), processing_status: state.pendingUpload ? "pending" : "queued" }));
+    }
+    if (path.startsWith("/api/v1/blob/retry/") && method === "POST") {
+      if (state.failRetry) return route.fulfill(json({ detail: "Processing is unavailable. Please retry shortly." }, 503));
+      for (const name of Object.keys(state.fileStatuses)) state.fileStatuses[name] = "processing";
+      return route.fulfill(json({ ok: true, processing_status: "queued" }));
     }
     if (path === "/api/v1/blob/delete" || path === "/api/v1/blob/bulk-delete") {
       if (state.failDelete) return route.fulfill(json({ detail: "Delete unavailable" }, 503));
@@ -739,6 +746,25 @@ try {
     const chooser = await chooserPromise;
     await chooser.setFiles({ name: "failed.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n") });
     await page.getByRole("alert").getByText("Could not upload failed.pdf: Upload unavailable").waitFor();
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await check("uploaded files disclose queue failures and support processing retry", async () => {
+    const state = fixture(); state.pendingUpload = true; state.failRetry = true;
+    const { page, errors } = await setup(browser, state);
+    await page.goto(`${base}/store`);
+    await page.getByRole("button", { name: "Upload", exact: true }).click();
+    const chooserPromise = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Upload Files" }).click();
+    await (await chooserPromise).setFiles({ name: "pending.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n") });
+    await page.getByRole("alert").getByText(/Processing could not start for pending.pdf/).waitFor();
+    await page.getByRole("button", { name: "Retry processing pending.pdf" }).click();
+    await page.getByRole("alert").getByText(/Processing is unavailable/).waitFor();
+    state.failRetry = false;
+    await page.getByRole("button", { name: "Retry processing pending.pdf" }).click();
+    await page.getByRole("button", { name: "Retry processing pending.pdf" }).waitFor({ state: "detached" });
+    assert.equal(state.calls.filter((call) => call.includes("POST /api/v1/blob/retry/")).length, 2);
     assert.deepEqual(errors, []);
     await page.close();
   });

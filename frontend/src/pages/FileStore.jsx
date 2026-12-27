@@ -5,7 +5,7 @@ import {
   renamePath,
   syncBucketStructure,
 } from "../services/blob";
-import { uploadFile, deleteFile, bulkDeleteFiles } from "../services/user_files"
+import { uploadFile, deleteFile, bulkDeleteFiles, retryFileProcessing } from "../services/user_files"
 import CreateFolder from "../components/fileStoreComs/CreateFolder";
 import FileRename from "../components/fileStoreComs/FileRename";
 import UploadProgress from "../components/fileStoreComs/UploadProgress";
@@ -58,6 +58,8 @@ export default function FileStore() {
   const [fileUploadCounter, setFileUploadCounter] = useState(null);
   const [embeddingModel, setEmbeddingModel] = useState("");
   const [storeError, setStoreError] = useState("");
+  const [retryingFileIds, setRetryingFileIds] = useState([]);
+  const retryingFileIdsRef = useRef(new Set());
   const loadVersionRef = useRef(0);
   const currentPathRef = useRef(currentPath);
   currentPathRef.current = currentPath;
@@ -127,6 +129,7 @@ export default function FileStore() {
             createdAt: formatFileDate(metadata.created_at ?? metadata.uploaded_at),
             updatedAt: formatFileDate(metadata.updated_at),
             status: metadata.status ?? "unknown",
+            file_id: metadata.file_id,
           });
         }
       });
@@ -161,6 +164,7 @@ export default function FileStore() {
         createdAt: type === "file" ? formatFileDate(metadata.created_at ?? metadata.uploaded_at) : "-",
         updatedAt: type === "file" ? formatFileDate(metadata.updated_at) : undefined,
         status: metadata.status ?? "unknown",
+        file_id: metadata.file_id,
       }));
       setFolders((previous) => [...previous, ...items.filter((item) => item.type === "folder")]);
       setFiles((previous) => [...previous, ...items.filter((item) => item.type === "file")]);
@@ -180,6 +184,7 @@ export default function FileStore() {
   const handleFileUpload = async (uploadedFiles) => {
     const filesArray = Array.from(uploadedFiles);
     const failedUploads = [];
+    const pendingUploads = [];
     const uploadFolderPath = currentPathRef.current;
 
     setFileUploadCounter(filesArray.length);
@@ -206,6 +211,9 @@ export default function FileStore() {
             [fileId]: { name: relativePath, percent },
           }));
         }, embeddingModel);
+        if (response?.processing_status === "pending") {
+          pendingUploads.push(file.name);
+        }
 
         const newFile = {
           id: uploadPath + file.name,
@@ -248,6 +256,23 @@ export default function FileStore() {
     await loadFileStructure();
     if (failedUploads.length > 0) {
       setStoreError(`Could not upload ${failedUploads.join("; ")}`);
+    } else if (pendingUploads.length > 0) {
+      setStoreError(`Processing could not start for ${pendingUploads.join(", ")}. Use Retry processing beside the file.`);
+    }
+  };
+
+  const handleRetryProcessing = async (file) => {
+    if (!file.file_id || retryingFileIdsRef.current.has(file.file_id)) return;
+    retryingFileIdsRef.current.add(file.file_id);
+    setRetryingFileIds([...retryingFileIdsRef.current]);
+    try {
+      await retryFileProcessing(file.file_id);
+      await loadFileStructure();
+    } catch (error) {
+      setStoreError(`Could not retry ${file.name}. ${errorDetail(error)}`);
+    } finally {
+      retryingFileIdsRef.current.delete(file.file_id);
+      setRetryingFileIds([...retryingFileIdsRef.current]);
     }
   };
 
@@ -393,6 +418,8 @@ export default function FileStore() {
           onToggleSelection={toggleSelection}
           onDoubleClickFolder={navigatePath}
           onStartRename={startRename}
+          onRetryProcessing={handleRetryProcessing}
+          retryingFileIds={retryingFileIds}
           isDragOver={isDragOver}
           onDrop={handleDrop}
           onDragOver={handleDragOver}

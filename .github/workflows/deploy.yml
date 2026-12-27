@@ -253,6 +253,7 @@ jobs:
                 build: null
                 environment:
                   AUTH_API_URL: http://100.97.236.10:8002
+                  OFFLOAD_API_URL: http://100.92.3.100:8001
                   LITE_LLM_BASE_URL: http://100.96.73.83:4000/v1
                   LITE_LLM_API_KEY: ${LITELLM_KEY}
               frontend:
@@ -278,6 +279,9 @@ jobs:
               fi
               sleep 2
             done
+            echo "Checking Scrappy-to-worker connectivity"
+            docker compose $COMPOSE_FILES exec -T backend curl --fail --silent --show-error \
+              --max-time 10 http://100.92.3.100:8001/health/ready
             docker compose $COMPOSE_FILES ps
 
   smoke-ui:

@@ -358,7 +358,7 @@ Important conventions:
 - Shared infrastructure environment belongs in root `.env`.
 - Postgres data is stored in the named Docker volume `postgres_data_scrappys_metadata`.
 - Redis data/cache volume is `db_redis_cache_scrappys_cache`.
-- Document ingestion depends on the private Async Worker Service being reachable through `OFFLOAD_API_URL`.
+- Document ingestion depends on the private Async Worker Service being reachable through `OFFLOAD_API_URL`. The production Compose overlay pins the worker's private Tailscale address and deployment verifies reachability from the backend container. Uploads report whether ingestion was queued; pending uploads can be retried from the file store with the file's recorded embedding model.
 
 ## Naming Conventions
 

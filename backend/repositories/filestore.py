@@ -356,7 +356,12 @@ async def add_file_to_bucketstore(
             embedding_model=embedding_model,
         )
     except Exception as exc:
-        if not isinstance(exc, TaskQueueError):
+        if isinstance(exc, TaskQueueError):
+            logger.warning(
+                "Could not submit uploaded file to worker",
+                extra={"file_id": str(new_user_file.file_id), "worker_status": exc.status_code},
+            )
+        else:
             logger.exception("Could not dispatch uploaded file for ingestion")
         try:
             await update_file_job(
@@ -368,7 +373,13 @@ async def add_file_to_bucketstore(
             )
         except Exception:
             logger.exception("Could not record pending ingestion state")
-        return {"ok": True, "message": "File uploaded; ingestion is pending queue availability"}
+        return {
+            "ok": True,
+            "file_id": str(new_user_file.file_id),
+            "file_job_id": str(new_file_job.job_id),
+            "processing_status": "pending",
+            "message": "File uploaded, but processing could not start. Retry processing from the file store.",
+        }
 
     try:
         await update_file_job(
@@ -386,8 +397,85 @@ async def add_file_to_bucketstore(
 
     return {
         "ok": True,
+        "file_id": str(new_user_file.file_id),
+        "file_job_id": str(new_file_job.job_id),
+        "processing_status": "queued",
         "message": f"File '{storage_key}' uploaded",
     }
+
+
+async def retry_file_ingestion(
+    *, user_id: uuid.UUID, file_id: uuid.UUID, access_token: str, session: AsyncSession,
+) -> dict[str, Any]:
+    user_file = await session.scalar(
+        select(UserFile).where(
+            UserFile.file_id == file_id,
+            UserFile.user_id == user_id,
+            UserFile.status != "deleted",
+        ).with_for_update()
+    )
+    if user_file is None:
+        await session.rollback()
+        return {"ok": False, "message": "File not found"}
+    if user_file.status not in {"uploaded", "failed", "dispatch_failed", "cancelled"}:
+        await session.rollback()
+        return {"ok": False, "message": "File processing is already active or complete"}
+
+    file_job = await session.scalar(
+        select(FileJob).where(
+            FileJob.file_id == file_id,
+            FileJob.job_type == "ingest",
+        ).order_by(FileJob.created_at.desc(), FileJob.id.desc()).limit(1)
+    )
+    if file_job is not None and file_job.status not in {"pending", "failed", "dispatch_failed", "cancelled"}:
+        await session.rollback()
+        return {"ok": False, "message": "File processing is already active or complete"}
+
+    if file_job is None or file_job.status != "pending":
+        file_job = FileJob(
+            job_id=uuid.uuid4(), file_id=file_id, job_type="ingest", max_attempts=3,
+        )
+        session.add(file_job)
+        await session.flush()
+    if user_file.status in {"failed", "dispatch_failed", "cancelled"}:
+        user_file.status = "uploaded"
+        user_file.error_message = None
+    await session.commit()
+    await app_cache.invalidate_user(user_id)
+    await app_cache.invalidate_admin()
+
+    try:
+        queued_task = await enqueue_file_ingestion_task(
+            file_id=file_id,
+            storage_key=user_file.storage_key,
+            user_id=user_id,
+            file_job_id=file_job.job_id,
+            access_token=access_token,
+            embedding_model=user_file.embedding_model,
+        )
+    except TaskQueueError as exc:
+        logger.warning(
+            "Retry could not dispatch file ingestion",
+            extra={"file_id": str(file_id), "worker_status": exc.status_code},
+        )
+        return {"ok": False, "processing_status": "pending", "message": "Processing is unavailable. Please retry shortly."}
+
+    try:
+        await update_file_job(
+            job_id=file_job.job_id,
+            file_job_update=FileJobUpdate(
+                status="queued",
+                queued_at=datetime.now(timezone.utc),
+                queue_name=queued_task.queue_name,
+                worker_id=queued_task.task_id,
+                error_message=None,
+            ),
+            session=session,
+        )
+    except ValueError:
+        # The worker may already have advanced the job by the time this update runs.
+        logger.info("File job advanced before queue acknowledgement was recorded", extra={"file_id": str(file_id)})
+    return {"ok": True, "processing_status": "queued", "message": "Processing queued"}
 
 
 async def get_user_bucketstore_structure(user_id: uuid.UUID, session: AsyncSession) -> dict[str, Any]:
@@ -407,6 +495,7 @@ async def get_user_bucketstore_structure(user_id: uuid.UUID, session: AsyncSessi
             "uploaded_at": user_file.uploaded_at.isoformat(),
             "file_size_bytes": user_file.file_size_bytes,
             "status": normalize_visible_file_status(user_file.status),
+            "file_id": str(user_file.file_id),
             "embedding_model": user_file.embedding_model,
             "embedding_provider": user_file.embedding_provider,
             "embedding_dimensions": user_file.embedding_dimensions,
@@ -462,6 +551,7 @@ async def list_user_bucketstore_folder(
                 "uploaded_at": metadata.uploaded_at.isoformat(),
                 "file_size_bytes": metadata.file_size_bytes,
                 "status": normalize_visible_file_status(metadata.status),
+                "file_id": str(metadata.file_id),
             } if metadata else {},
         })
     return {"items": items, "total": len(entries), "next_offset": offset + limit if offset + limit < len(entries) else None}
