@@ -9,10 +9,10 @@ export default function Home() {
         <div className="max-w-2xl mx-auto text-center">
           {/* Hero Section */}
           <div className="mb-12">
-            <h1 className="text-5xl font-bold text-zinc-900 dark:text-white mb-6">
+            <h1 className="text-5xl font-bold text-zinc-900 dark:text-cream mb-6">
               Welcome Home
             </h1>
-            <p className="text-xl text-zinc-600 dark:text-zinc-300 mb-8">
+            <p className="text-xl text-zinc-600 dark:text-cream-muted mb-8">
               Hello, <span className="text-orange-600 dark:text-orange-400 font-semibold">{user?.username}</span>!
               You're successfully logged in.
             </p>
@@ -28,7 +28,7 @@ export default function Home() {
               </div>
             </div>
 
-            <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white mb-2">
+            <h2 className="text-2xl font-semibold text-zinc-900 dark:text-cream mb-2">
               {user?.username}
             </h2>
 
@@ -47,19 +47,19 @@ export default function Home() {
           {/* Quick Actions */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bg-white dark:bg-zinc-800 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow">
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white mb-2">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-cream mb-2">
                 Quick Stats
               </h3>
-              <p className="text-zinc-600 dark:text-zinc-300">
+              <p className="text-zinc-600 dark:text-cream-muted">
                 Session active since login
               </p>
             </div>
 
             <div className="bg-white dark:bg-zinc-800 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow">
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white mb-2">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-cream mb-2">
                 Permissions
               </h3>
-              <p className="text-zinc-600 dark:text-zinc-300">
+              <p className="text-zinc-600 dark:text-cream-muted">
                 {user?.permissions?.length || 0} active permissions
               </p>
             </div>

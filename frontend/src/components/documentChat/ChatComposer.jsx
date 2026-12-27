@@ -20,7 +20,7 @@ export default function ChatComposer({ value, onChange, onSubmit, disabled = fal
             onKeyDown={handleKeyDown}
             placeholder="Ask a question about your documents..."
             rows="2"
-            className="min-h-14 w-full resize-none border-0 bg-transparent px-2 py-1 text-sm leading-6 text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-100"
+            className="min-h-14 w-full resize-none border-0 bg-transparent px-2 py-1 text-sm leading-6 text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-cream"
           />
         </label>
         <button

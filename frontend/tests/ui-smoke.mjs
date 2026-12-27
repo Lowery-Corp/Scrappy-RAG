@@ -223,6 +223,8 @@ try {
     assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
     await page.getByRole("link", { name: /Open file store/ }).waitFor();
     await page.getByRole("link", { name: "Start a chat" }).waitFor();
+    assert.equal(await page.getByRole("heading", { level: 1 }).evaluate((element) => getComputedStyle(element).color), "rgb(244, 234, 214)");
+    assert.equal(await page.getByRole("link", { name: /Go to file store/ }).evaluate((element) => getComputedStyle(element).backgroundColor), "rgb(244, 234, 214)");
     await page.screenshot({ path: "/tmp/scrappy-about-desktop.png", fullPage: true });
     await page.emulateMedia({ colorScheme: "dark" });
     await page.screenshot({ path: "/tmp/scrappy-about-dark.png", fullPage: true });
@@ -378,6 +380,7 @@ try {
     await page.goto(`${base}/chat/${id(1)}`);
     await page.locator("section").getByText(`Answer ${id(1)}`, { exact: true }).waitFor();
     assert.equal(await page.locator("html").getAttribute("class"), "dark");
+    assert.equal(await page.getByRole("heading", { level: 1, name: "Chat 1" }).evaluate((element) => getComputedStyle(element).color), "rgb(244, 234, 214)");
     await page.screenshot({ path: "/tmp/scrappy-chat-orange-desktop.png", fullPage: true });
     const model = page.getByRole("combobox", { name: "Chat model" });
     assert.equal(await model.locator("option").count(), 2);

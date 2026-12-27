@@ -34,10 +34,10 @@ export default function Login() {
       <div className="relative w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 shadow-xl shadow-zinc-900/5 sm:p-10 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-8">
           <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-lg bg-orange-500 text-lg font-black text-zinc-950 shadow-sm shadow-orange-500/20">S</div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
+          <h1 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-cream">
             Welcome back
           </h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+          <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-cream-muted/80">
             Sign in to continue to your workspace.
           </p>
         </div>
@@ -52,7 +52,7 @@ export default function Login() {
           <div>
             <label
               htmlFor="username"
-              className="mb-2 block text-sm font-semibold text-zinc-700 dark:text-zinc-200"
+              className="mb-2 block text-sm font-semibold text-zinc-700 dark:text-cream-muted"
             >
               Username
             </label>
@@ -63,7 +63,7 @@ export default function Login() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800"
+              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream dark:focus:bg-zinc-800"
               placeholder="Enter your username"
             />
           </div>
@@ -71,7 +71,7 @@ export default function Login() {
           <div>
             <label
               htmlFor="password"
-              className="mb-2 block text-sm font-semibold text-zinc-700 dark:text-zinc-200"
+              className="mb-2 block text-sm font-semibold text-zinc-700 dark:text-cream-muted"
             >
               Password
             </label>
@@ -82,7 +82,7 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800"
+              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-cream dark:focus:bg-zinc-800"
               placeholder="Enter your password"
             />
           </div>
@@ -97,7 +97,7 @@ export default function Login() {
         </form>
 
         <div className="mt-7 border-t border-zinc-100 pt-6 text-center dark:border-zinc-800">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-zinc-500 dark:text-cream-muted/80">
             Don't have an account?{" "}
             <Link
               to="/user/create"

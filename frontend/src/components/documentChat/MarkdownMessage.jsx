@@ -4,7 +4,7 @@ const inlinePatterns = [
     render: (content, key) => (
       <code
         key={key}
-        className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[0.8125rem] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+        className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[0.8125rem] text-zinc-900 dark:bg-zinc-800 dark:text-cream"
       >
         {content}
       </code>
@@ -187,14 +187,14 @@ export default function MarkdownMessage({ text }) {
   const blocks = parseMarkdown(text);
 
   return (
-    <div className="space-y-2 text-sm leading-5 text-zinc-800 dark:text-zinc-100">
+    <div className="space-y-2 text-sm leading-5 text-zinc-800 dark:text-cream">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           const HeadingTag = block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5";
           return (
             <HeadingTag
               key={index}
-              className="mt-1 font-semibold text-zinc-950 first:mt-0 dark:text-white"
+              className="mt-1 font-semibold text-zinc-950 first:mt-0 dark:text-cream"
             >
               {renderInline(block.text)}
             </HeadingTag>
@@ -205,7 +205,7 @@ export default function MarkdownMessage({ text }) {
           return (
             <blockquote
               key={index}
-              className="border-l-2 border-orange-300 pl-3 text-zinc-600 dark:border-orange-700 dark:text-zinc-300"
+              className="border-l-2 border-orange-300 pl-3 text-zinc-600 dark:border-orange-700 dark:text-cream-muted"
             >
               {renderInline(block.text)}
             </blockquote>

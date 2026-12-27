@@ -4,8 +4,8 @@ export default function Admin() {
       <div className="mx-auto max-w-5xl">
         <div className="rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600 dark:text-orange-300">Administration</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">Admin workspace</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-500 dark:text-zinc-400">You have the permissions needed to manage Scrappy resources.</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 dark:text-cream">Admin workspace</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-500 dark:text-cream-muted/80">You have the permissions needed to manage Scrappy resources.</p>
         </div>
       </div>
     </div>

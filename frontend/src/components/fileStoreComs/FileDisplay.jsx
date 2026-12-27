@@ -60,7 +60,7 @@ export default function FileDisplay({
       case "failed":
         return "bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-400/30";
       default:
-        return "bg-zinc-100 text-zinc-700 ring-zinc-500/20 dark:bg-zinc-700 dark:text-zinc-300 dark:ring-zinc-500/30";
+        return "bg-zinc-100 text-zinc-700 ring-zinc-500/20 dark:bg-zinc-700 dark:text-cream-muted dark:ring-zinc-500/30";
     }
   };
 
@@ -106,16 +106,16 @@ export default function FileDisplay({
       {items.length === 0 ? (
         <div className="px-4 py-16 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-2xl text-orange-600 dark:bg-orange-500/10 dark:text-orange-300">⌁</div>
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-cream">
             This folder is empty
           </h3>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500 dark:text-cream-muted/80">
             Upload a document or create a folder to start organizing your workspace.
           </p>
         </div>
       ) : (
         <div>
-          <div className="hidden grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_44px] items-center border-b border-zinc-200 bg-zinc-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 md:grid dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
+          <div className="hidden grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_44px] items-center border-b border-zinc-200 bg-zinc-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 md:grid dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-cream-muted/80">
             <div />
             <div>Name</div>
             <div>Size</div>
@@ -165,7 +165,7 @@ export default function FileDisplay({
                   </div>
 
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
+                    <div className="truncate text-sm font-semibold text-zinc-900 dark:text-cream">
                       {item.name}
                     </div>
                     {isFolder && isLoading && (
@@ -176,13 +176,13 @@ export default function FileDisplay({
                   </div>
                 </ItemLabel>
 
-                <div className="col-start-3 row-start-1 truncate text-right text-xs text-zinc-500 md:col-auto md:row-auto md:pr-3 dark:text-zinc-400">
+                <div className="col-start-3 row-start-1 truncate text-right text-xs text-zinc-500 md:col-auto md:row-auto md:pr-3 dark:text-cream-muted/80">
                   {isFolder ? "—" : item.size}
                 </div>
 
                 <div className="col-start-2 row-start-2 pr-3 md:col-auto md:row-auto">
                   {isFolder ? (
-                    <span className="text-xs text-zinc-400 dark:text-zinc-500">Folder</span>
+                    <span className="text-xs text-zinc-400 dark:text-cream-muted/70">Folder</span>
                   ) : (
                     <span
                       className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-5 ring-1 ring-inset ${getStatusBadgeClasses(item.status)}`}
@@ -193,11 +193,11 @@ export default function FileDisplay({
                   )}
                 </div>
 
-                <div className="hidden truncate pr-3 text-xs text-zinc-500 md:block dark:text-zinc-400">
+                <div className="hidden truncate pr-3 text-xs text-zinc-500 md:block dark:text-cream-muted/80">
                   {item.createdAt}
                 </div>
 
-                <div className="hidden truncate pr-3 text-xs text-zinc-500 md:block dark:text-zinc-400">
+                <div className="hidden truncate pr-3 text-xs text-zinc-500 md:block dark:text-cream-muted/80">
                   {item.updatedAt ?? item.createdAt}
                 </div>
 
