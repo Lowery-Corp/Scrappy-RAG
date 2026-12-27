@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 from typing import Optional
 
 from redis.asyncio import Redis
 from redis.asyncio.connection import ConnectionPool
 
 from core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class RedisManager:
@@ -30,12 +33,17 @@ class RedisManager:
             encoding="utf-8",
             decode_responses=True,
             max_connections=10,
+            socket_connect_timeout=2,
+            socket_timeout=2,
         )
 
         self._client = Redis(connection_pool=self._pool)
 
-        # Validate connection on startup
-        await self._client.ping()
+        # Keep the client after a failed ping so later cache operations can reconnect.
+        try:
+            await self._client.ping()
+        except Exception:
+            logger.warning("Redis cache unavailable at startup; cache requests will retry", exc_info=True)
 
     async def disconnect(self) -> None:
         """

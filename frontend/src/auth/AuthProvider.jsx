@@ -39,7 +39,14 @@ export function AuthProvider({ children }) {
       const user_data = await loginUser( username, password);
       if (user_data.username) {
         setUser(user_data);
-        navigate("/about")
+        const from = location.state?.from;
+        const requestedPath = from?.pathname;
+        const destination = typeof requestedPath === "string" &&
+          requestedPath.startsWith("/") && !requestedPath.startsWith("//") &&
+          !requestedPath.startsWith("/user/")
+          ? `${requestedPath}${from.search || ""}${from.hash || ""}`
+          : "/about";
+        navigate(destination, { replace: true });
         return { ok: true };
       }
 
@@ -65,11 +72,11 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await logoutUser();
-    } catch {
-      // ignore logout API errors and still clear local user state
-    } finally {
       setUser(null);
       setAuthError(null);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Could not sign out. Please try again." };
     }
   };
 
@@ -83,7 +90,7 @@ export function AuthProvider({ children }) {
         const loginResult = await login({ username, password });
 
         if (!loginResult.ok) {
-          const message = loginResult.error || "User created but login failed";
+          const message = "Account created, but automatic sign-in failed. Please sign in.";
           setAuthError(message);
           return { ok: false, error: message };
         }
@@ -91,7 +98,7 @@ export function AuthProvider({ children }) {
         return { ok: true };
       }
 
-      const message = response.data?.message || "User creation failed";
+      const message = response.message || "User creation failed";
       setAuthError(message);
       return { ok: false, error: message };
     } catch (error) {

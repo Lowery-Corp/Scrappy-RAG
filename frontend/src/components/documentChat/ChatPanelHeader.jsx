@@ -1,19 +1,20 @@
-export default function ChatPanelHeader({ chat }) {
-  const documentCount = chat?.relevant_file_ids?.length ?? 0;
+export default function ChatPanelHeader({ chat, activeChatFileCount = 0 }) {
+  const documentCount = chat?.relevant_file_ids?.length ?? activeChatFileCount;
   const conversationName = chat?.conversation_name ?? "New Conversation";
 
   return (
-    <header className="border-b border-slate-200 px-5 py-4 text-left dark:border-slate-800">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600 dark:text-indigo-300">
-            {documentCount} indexed documents
-          </p>
-
-          <h2 className="m-0 truncate text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+    <header className="border-b border-zinc-200 px-5 py-4 text-left dark:border-zinc-800 dark:bg-zinc-900/80 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-400">Document chat</p>
+          <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
             {conversationName}
-          </h2>
+          </h1>
         </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+          {documentCount} {documentCount === 1 ? "document" : "documents"} selected
+        </span>
       </div>
     </header>
   );

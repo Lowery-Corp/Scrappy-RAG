@@ -16,6 +16,7 @@ class ConversationMessage(Base):
     __tablename__ = "conversation_message"
     __table_args__ = (
         Index("ix_conversation_message_user_conversation_id", "user_conversation_id"),
+        Index("ix_message_conversation_latest", "user_conversation_id", "created_at", "id"),
         Index("ix_conversation_message_llm_message_id", "llm_message_id"),
         {"schema": "app"},
     )

@@ -5,7 +5,9 @@ export const getCurrentUser = async () => {
     const response = await api.get("/api/v1/auth/me");
     return response.data;
   } catch (error) {
-    console.error("Error fetching current user:", error);
+    if (error?.response?.status !== 401) {
+      console.error("Error fetching current user:", error);
+    }
     throw error;
   }
 };

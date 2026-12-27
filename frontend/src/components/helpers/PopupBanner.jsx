@@ -8,7 +8,7 @@ const popupStyles = {
   warning:
     "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/80 dark:text-amber-200",
   info:
-    "border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800/60 dark:bg-indigo-950/80 dark:text-indigo-200",
+    "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-800/60 dark:bg-orange-950/80 dark:text-orange-200",
 };
 
 export default function PopupBanner() {

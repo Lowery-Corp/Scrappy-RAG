@@ -10,11 +10,14 @@ def test_user_login_does_not_use_internal_auth_mode():
     response.raise_for_status.return_value = None
 
     async def run():
-        with patch("repositories.auth.http_client.post", new=AsyncMock(return_value=response)) as post:
+        with (
+            patch("repositories.auth.settings.auth_api_url", "http://auth-service:8000"),
+            patch("repositories.auth.http_client.post", new=AsyncMock(return_value=response)) as post,
+        ):
             token = await login_user("user@example.com", "password")
         assert token == "session-token"
         post.assert_awaited_once_with(
-            "http://100.79.167.31:8002/api/v1/auth/login",
+            "http://auth-service:8000/api/v1/auth/login",
             json={"email": "user@example.com", "password": "password"}
         )
 

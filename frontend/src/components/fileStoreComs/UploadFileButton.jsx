@@ -46,11 +46,11 @@ export default function UploadFileButton({ onFileUpload, className = "" }) {
       </button>
 
       {open && (
-        <div role="menu" className="absolute left-0 top-full z-20 mt-2 min-w-[190px] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900">
+        <div role="menu" className="absolute left-0 top-full z-20 mt-2 min-w-[190px] overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-200 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
+            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-orange-50 hover:text-orange-700 dark:text-zinc-200 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
           >
             Upload Files
           </button>
@@ -58,7 +58,7 @@ export default function UploadFileButton({ onFileUpload, className = "" }) {
           <button
             type="button"
             onClick={() => folderInputRef.current?.click()}
-            className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
+            className="mt-1 block w-full rounded-lg border-t border-zinc-100 px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
           >
             Upload Folder
           </button>

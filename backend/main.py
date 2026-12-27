@@ -18,12 +18,16 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await redis_manager.connect()
+    try:
+        await redis_manager.connect()
+    except Exception:
+        logger.warning("Redis cache unavailable at startup; requests will use uncached data", exc_info=True)
 
-    yield
-
-    await redis_manager.disconnect()
-    await http_client.aclose()
+    try:
+        yield
+    finally:
+        await redis_manager.disconnect()
+        await http_client.aclose()
 
 
 app = FastAPI(

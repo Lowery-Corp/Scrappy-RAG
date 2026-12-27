@@ -52,6 +52,26 @@ async def get_user_files(
     return file_data
 
 
+async def list_admin_user_files(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID | None = None,
+    file_id: uuid.UUID | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[UserFile]:
+    stmt = select(UserFile).where(UserFile.status != "deleted")
+    if user_id is not None:
+        stmt = stmt.where(UserFile.user_id == user_id)
+    if file_id is not None:
+        stmt = stmt.where(UserFile.file_id == file_id)
+    result = await session.scalars(
+        stmt.order_by(UserFile.created_at.desc(), UserFile.file_id.desc())
+        .limit(limit).offset(offset)
+    )
+    return list(result)
+
+
 async def update_user_file(
     file_id: uuid.UUID,
     file_update: UserFileUpdate,

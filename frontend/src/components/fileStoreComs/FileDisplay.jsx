@@ -60,7 +60,7 @@ export default function FileDisplay({
       case "failed":
         return "bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-400/30";
       default:
-        return "bg-gray-100 text-gray-700 ring-gray-500/20 dark:bg-gray-700 dark:text-gray-300 dark:ring-gray-500/30";
+        return "bg-zinc-100 text-zinc-700 ring-zinc-500/20 dark:bg-zinc-700 dark:text-zinc-300 dark:ring-zinc-500/30";
     }
   };
 
@@ -85,9 +85,9 @@ export default function FileDisplay({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5 transition-all dark:border-slate-800 dark:bg-slate-900 ${
+      className={`relative overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/5 transition-all dark:border-zinc-800 dark:bg-zinc-900 ${
         isDragOver
-          ? "ring-2 ring-purple-500 bg-purple-50 dark:bg-purple-900/10"
+          ? "ring-2 ring-orange-500 bg-orange-50 dark:bg-orange-900/10"
           : ""
       }`}
       onDrop={onDrop}
@@ -95,8 +95,8 @@ export default function FileDisplay({
       onDragLeave={onDragLeave}
     >
       {isDragOver && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-purple-500/10 backdrop-blur-[1px]">
-          <div className="text-center text-purple-600 dark:text-purple-400">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-orange-500/10 backdrop-blur-[1px]">
+          <div className="text-center text-orange-600 dark:text-orange-400">
             <div className="mb-2 text-2xl">⇧</div>
             <div className="text-sm font-semibold">Drop files to upload</div>
           </div>
@@ -105,17 +105,17 @@ export default function FileDisplay({
 
       {items.length === 0 ? (
         <div className="px-4 py-16 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-2xl text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">⌁</div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-2xl text-orange-600 dark:bg-orange-500/10 dark:text-orange-300">⌁</div>
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
             This folder is empty
           </h3>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+          <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
             Upload a document or create a folder to start organizing your workspace.
           </p>
         </div>
       ) : (
         <div>
-          <div className="hidden grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_44px] items-center border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 md:grid dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400">
+          <div className="hidden grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_44px] items-center border-b border-zinc-200 bg-zinc-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 md:grid dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
             <div />
             <div>Name</div>
             <div>Size</div>
@@ -130,15 +130,16 @@ export default function FileDisplay({
             const isFolder = item.itemType === "folder";
             const isLoading = isFolder && loadingFolderId === item.id;
             const isSelected = selectedItems.includes(item.id);
+            const ItemLabel = isFolder ? "button" : "div";
 
             return (
               <div
                 key={item.id}
                 className={`group grid grid-cols-[32px_minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 transition md:grid-cols-[36px_minmax(0,1.8fr)_100px_100px_130px_130px_44px] md:grid-rows-1 md:gap-0 md:py-3 ${
                   isSelected
-                    ? "bg-indigo-50/70 dark:bg-indigo-500/10"
-                    : "bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/70"
-                } ${!isLast ? "border-b border-slate-100 dark:border-slate-800" : ""} ${
+                    ? "bg-orange-50/70 dark:bg-orange-500/10"
+                    : "bg-white hover:bg-zinc-50 dark:bg-zinc-900 dark:hover:bg-zinc-800/70"
+                } ${!isLast ? "border-b border-zinc-100 dark:border-zinc-800" : ""} ${
                   isLoading ? "opacity-70" : ""
                 }`}
               >
@@ -148,45 +149,40 @@ export default function FileDisplay({
                     checked={isSelected}
                     onChange={() => onToggleSelection(item.id)}
                     onClick={(e) => e.stopPropagation()}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800"
+                    className="h-4 w-4 rounded border-zinc-300 text-orange-600 focus:ring-orange-500 dark:border-zinc-600 dark:bg-zinc-800"
                     aria-label={`Select ${item.name}`}
                   />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isFolder) {
-                      handleFolderClick(item);
-                    }
-                  }}
+                <ItemLabel
+                  {...(isFolder ? { type: "button", onClick: () => handleFolderClick(item) } : {})}
                   className={`flex min-w-0 items-center gap-3 text-left ${
                     isFolder ? "cursor-pointer" : "cursor-default"
                   }`}
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-base dark:bg-slate-800">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-base dark:bg-zinc-800">
                     {isFolder ? "▰" : getFileIcon(item.name)}
                   </div>
 
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                    <div className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
                       {item.name}
                     </div>
                     {isFolder && isLoading && (
-                      <div className="mt-0.5 text-[11px] text-purple-600 dark:text-purple-400">
+                      <div className="mt-0.5 text-[11px] text-orange-600 dark:text-orange-400">
                         Loading...
                       </div>
                     )}
                   </div>
-                </button>
+                </ItemLabel>
 
-                <div className="col-start-3 row-start-1 truncate text-right text-xs text-slate-500 md:col-auto md:row-auto md:pr-3 dark:text-slate-400">
+                <div className="col-start-3 row-start-1 truncate text-right text-xs text-zinc-500 md:col-auto md:row-auto md:pr-3 dark:text-zinc-400">
                   {isFolder ? "—" : item.size}
                 </div>
 
                 <div className="col-start-2 row-start-2 pr-3 md:col-auto md:row-auto">
                   {isFolder ? (
-                    <span className="text-xs text-slate-400 dark:text-slate-500">Folder</span>
+                    <span className="text-xs text-zinc-400 dark:text-zinc-500">Folder</span>
                   ) : (
                     <span
                       className={`inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-5 ring-1 ring-inset ${getStatusBadgeClasses(item.status)}`}
@@ -197,11 +193,11 @@ export default function FileDisplay({
                   )}
                 </div>
 
-                <div className="hidden truncate pr-3 text-xs text-slate-500 md:block dark:text-slate-400">
+                <div className="hidden truncate pr-3 text-xs text-zinc-500 md:block dark:text-zinc-400">
                   {item.createdAt}
                 </div>
 
-                <div className="hidden truncate pr-3 text-xs text-slate-500 md:block dark:text-slate-400">
+                <div className="hidden truncate pr-3 text-xs text-zinc-500 md:block dark:text-zinc-400">
                   {item.updatedAt ?? item.createdAt}
                 </div>
 
@@ -212,7 +208,7 @@ export default function FileDisplay({
                         e.stopPropagation();
                         onStartRename(item);
                       }}
-                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600 md:opacity-0 md:group-hover:opacity-100 dark:hover:bg-slate-800"
+                      className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-orange-600 md:opacity-0 md:group-hover:opacity-100 dark:hover:bg-zinc-800"
                       aria-label={`Rename ${item.name}`}
                     >
                       ✏️

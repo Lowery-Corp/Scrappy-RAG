@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +12,7 @@ from db.dependencies import get_session
 from repositories.filestore import (
     sync_user_bucketstore,
     get_user_bucketstore_structure,
+    list_user_bucketstore_folder,
     add_file_to_bucketstore,
     create_folder_in_bucketstore,
     delete_file_from_bucketstore,
@@ -28,14 +29,35 @@ async def fetch_bucket_structure(
     session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
     cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:blob"
-    cached_structure = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_structure = cache_read.value
     if cached_structure is not None:
         return cached_structure
 
     bucket_structure: dict[str, Any] = await get_user_bucketstore_structure(user_id=current_user.id, session=session)
-    await app_cache.set_json(cache_key, bucket_structure, USER_CACHE_TTL_SECONDS)
+    await app_cache.set_json(cache_key, bucket_structure, USER_CACHE_TTL_SECONDS, generation=cache_read.generation)
 
     return bucket_structure
+
+
+@router.get("/folder")
+async def fetch_folder(
+    folder_path: str = "/",
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    current_user: AuthorizedUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    cache_key = f"{CACHE_PREFIX}:user:{current_user.id}:blob:folder:{folder_path}:{limit}:{offset}"
+    cache_read = await app_cache.read_json(cache_key)
+    if cache_read.value is not None:
+        return cache_read.value
+    try:
+        page = await list_user_bucketstore_folder(current_user.id, folder_path, limit, offset, session)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    await app_cache.set_json(cache_key, page, USER_CACHE_TTL_SECONDS, generation=cache_read.generation)
+    return page
 
 
 @router.post("/sync")
@@ -112,7 +134,7 @@ async def upload_file(
     )
     if not insert_status.get("ok"):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_409_CONFLICT if insert_status.get("conflict") else status.HTTP_400_BAD_REQUEST,
             detail=insert_status.get("message", "File upload failed"),
         )
 

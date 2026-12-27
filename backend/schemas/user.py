@@ -7,14 +7,15 @@ class UserCreate(BaseModel):
 
     @field_validator("username", mode="before")
     def normalize_email(cls, username: EmailStr) -> str:
-        return username.strip().lower()
+        return username.strip().lower() if isinstance(username, str) else username
 
     @field_validator("password", mode="before")
     def validate_password(cls, password: str) -> str:
-        password = password.strip()
+        if not isinstance(password, str):
+            raise ValueError("Password must be a string")
         if len(password) < 8:
             raise ValueError("Password must be at least 8 characters long")
-        if not any(char.isdigit() for char in password):
+        if not any(char.isdecimal() for char in password):
             raise ValueError("Password must contain at least one digit")
         if not any(char.isalpha() for char in password):
             raise ValueError("Password must contain at least one letter")

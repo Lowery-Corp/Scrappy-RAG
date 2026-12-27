@@ -1,185 +1,107 @@
-const capabilities = [
-  {
-    title: "Private workspace",
-    stat: "Files",
-    description:
-      "Upload, browse, organize, sync, and delete documents through a protected store backed by per-user object storage and database metadata.",
-    color:
-      "border-violet-200 bg-violet-50 text-violet-900 shadow-violet-200/70 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-100 dark:shadow-violet-950/30",
-    accent: "bg-violet-500",
-  },
-  {
-    title: "Document chat",
-    stat: "Ask",
-    description:
-      "Attach complete documents to conversations, ask questions, compare material, and keep the selected sources tied to chat history.",
-    color:
-      "border-sky-200 bg-sky-50 text-sky-900 shadow-sky-200/70 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100 dark:shadow-sky-950/30",
-    accent: "bg-sky-500",
-  },
-  {
-    title: "Processing flow",
-    stat: "Complete",
-    description:
-      "Expose a simple four-state document lifecycle—uploaded, processing, complete, and failed—while the private worker handles detailed ingestion stages.",
-    color:
-      "border-emerald-200 bg-emerald-50 text-emerald-900 shadow-emerald-200/70 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100 dark:shadow-emerald-950/30",
-    accent: "bg-emerald-500",
-  },
-  {
-    title: "Scoped access",
-    stat: "Auth",
-    description:
-      "Protected routes, HTTP-only session cookies, and role-aware screens keep each account focused on its own files and tools.",
-    color:
-      "border-amber-200 bg-amber-50 text-amber-900 shadow-amber-200/70 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100 dark:shadow-amber-950/30",
-    accent: "bg-amber-500",
-  },
+import { Link } from "react-router";
+import { useAuth } from "../auth/AuthProvider";
+import ProductPreview from "../components/about/ProductPreview";
+
+const steps = [
+  ["01", "Bring your files together", "Upload documents into folders and keep their names, status, and processing details in one place."],
+  ["02", "See when they are ready", "Follow each file from upload through processing. Ready documents become available for chat."],
+  ["03", "Ask with the right context", "Choose the documents for a conversation and get answers grounded in that selection."],
 ];
 
-const structure = [
-  {
-    name: "frontend",
-    role: "React frontend",
-    details:
-      "Vite, React Router, Tailwind CSS, and Axios power the browser experience for login, files, chat, admin views, and shared UI.",
-  },
-  {
-    name: "backend",
-    role: "FastAPI backend",
-    details:
-      "API routes expose authentication, blob storage, file metadata, jobs, chunks, conversations, messages, and health checks.",
-  },
-  {
-    name: "PostgreSQL",
-    role: "Metadata",
-    details:
-      "SQLAlchemy models and Alembic migrations manage file stores, uploaded records, processing jobs, chunks, conversations, and logs.",
-  },
-  {
-    name: "Object storage",
-    role: "File content",
-    details:
-      "MinIO-compatible storage keeps raw user files in per-user buckets while the database stores searchable metadata.",
-  },
-  {
-    name: "Redis and Async Worker Service",
-    role: "Caching and workers",
-    details:
-      "Redis supports backend caching, while the private Async Worker Service runs document parsing, chunking, embedding, and completion updates.",
-  },
+const layers = [
+  ["Workspace", "React + Vite", "A responsive place to organize files, choose models, and revisit conversations."],
+  ["Application API", "FastAPI", "Routes for files, processing jobs, conversations, and account access."],
+  ["Storage and processing", "PostgreSQL + object storage + worker", "File content and metadata stay connected as documents are parsed and indexed."],
 ];
-
-function Bubble({ item, className = "" }) {
-  return (
-    <article
-      tabIndex={0}
-      className={[
-        "group relative z-0 flex aspect-square w-full max-w-64 flex-col items-center justify-center overflow-hidden rounded-full border p-6 text-center shadow-sm outline-none transition-all duration-300 hover:z-10 hover:-translate-y-1 hover:scale-105 hover:shadow-xl focus:z-10 focus:scale-105 focus-visible:-translate-y-1 focus-visible:ring-4 focus-visible:ring-purple-200 dark:focus-visible:ring-purple-900",
-        item.color,
-        className,
-      ].join(" " )}
-    >
-      <span
-        className={["absolute right-8 top-8 h-3 w-3 rounded-full", item.accent].join(" " )}
-      />
-      <div className="transition-transform duration-300 group-hover:-translate-y-14 group-focus:-translate-y-14">
-        <p className="text-xs font-semibold uppercase tracking-normal opacity-70">
-          {item.stat || item.role}
-        </p>
-        <h2 className="mt-2 max-w-44 text-xl font-semibold leading-tight text-inherit">
-          {item.title || item.name}
-        </h2>
-      </div>
-      <p className="absolute inset-x-7 bottom-7 translate-y-3 text-sm leading-5 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus:translate-y-0 group-focus:opacity-100">
-        {item.description || item.details}
-      </p>
-    </article>
-  );
-}
 
 export default function About() {
+  const { isAuthenticated } = useAuth();
+  const startPath = isAuthenticated ? "/store" : "/user/create";
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] overflow-hidden bg-slate-50 px-4 py-10 text-gray-900 dark:bg-gray-900 dark:text-gray-100 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-12 text-center">
-        <section className="flex max-w-4xl flex-col items-center">
-          <p className="text-sm font-semibold uppercase tracking-normal text-purple-700 dark:text-purple-300">
-            About Scrappy
-          </p>
-          <h1 className="mt-4 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-normal text-gray-950 dark:text-white sm:text-5xl">
-            A centered workspace for files, search, and document chat.
-          </h1>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-gray-700 dark:text-gray-300">
-            Scrappy stores user documents, processes them into searchable
-            metadata, and turns ready files into context for AI-assisted
-            conversations. The experience is built around getting from upload to
-            analysis without leaving the app.
-          </p>
-        </section>
-
-        <section className="grid w-full max-w-5xl grid-cols-1 place-items-center gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {capabilities.map((capability, index) => (
-            <Bubble
-              key={capability.title}
-              item={capability}
-              className={index % 2 === 0 ? "lg:mt-8" : "lg:mb-8"}
-            />
-          ))}
-        </section>
-
-        <section className="flex max-w-3xl flex-col items-center gap-3">
-          <h2 className="text-2xl font-semibold text-gray-950 dark:text-white">
-            What The App Is For
-          </h2>
-          <p className="text-sm leading-6 text-gray-700 dark:text-gray-300">
-            Scrappy is meant for document-heavy work: reviewing internal files,
-            asking questions about uploaded PDFs, comparing source material,
-            building summaries, and keeping chat history connected to the files
-            that informed each conversation.
-          </p>
-          <p className="text-sm leading-6 text-gray-700 dark:text-gray-300">
-            Admin-facing metadata and job endpoints support inspection and
-            repair of the ingestion flow when files need operational attention.
-          </p>
-        </section>
-
-        <section className="flex w-full flex-col items-center gap-5">
-          <div className="max-w-3xl">
-            <h2 className="text-2xl font-semibold text-gray-950 dark:text-white">
-              App Structure
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-300">
-              The repository is split into focused layers so UI behavior, API
-              contracts, persistence, and background work can evolve cleanly.
+    <div className="bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <section className="border-b border-zinc-200 dark:border-zinc-800">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:px-10 lg:py-24">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-orange-300">Your document workspace</p>
+            <h1 className="mt-5 max-w-2xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 dark:text-white sm:text-5xl lg:text-6xl">
+              From scattered files to clearer answers.
+            </h1>
+            <p className="mt-6 max-w-lg text-base leading-7 text-zinc-600 dark:text-zinc-300 sm:text-lg sm:leading-8">
+              Scrappy gives your documents a home, makes ready files searchable,
+              and keeps each chat focused on the sources you choose.
             </p>
-          </div>
-
-          <div className="w-full max-w-5xl overflow-hidden rounded-lg border border-gray-200 bg-white text-left shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] border-b border-gray-200 bg-gray-100 px-4 py-2 text-xs font-semibold uppercase tracking-normal text-gray-500 dark:border-gray-700 dark:bg-gray-900/50 dark:text-gray-400">
-              <div>Layer</div>
-              <div>Role</div>
-              <div>Responsibility</div>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link to={startPath} className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-orange-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-800 dark:bg-orange-700 dark:hover:bg-orange-800">
+                {isAuthenticated ? "Open file store" : "Create an account"}<span aria-hidden="true">→</span>
+              </Link>
+              {isAuthenticated ? (
+                <Link to="/chat/new" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-zinc-300 px-5 py-3 text-sm font-semibold text-zinc-800 transition hover:border-orange-300 hover:bg-orange-50 dark:border-zinc-700 dark:text-zinc-100 dark:hover:border-orange-500 dark:hover:bg-zinc-900">
+                  Start a chat
+                </Link>
+              ) : (
+                <a href="#how-it-works" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-zinc-300 px-5 py-3 text-sm font-semibold text-zinc-800 transition hover:border-orange-300 hover:bg-orange-50 dark:border-zinc-700 dark:text-zinc-100 dark:hover:border-orange-500 dark:hover:bg-zinc-900">
+                  See how it works
+                </a>
+              )}
             </div>
-
-            {structure.map((item) => (
-              <div
-                key={item.name}
-                className="grid grid-cols-1 gap-2 border-b border-gray-100 px-4 py-4 text-sm last:border-b-0 dark:border-gray-700 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] md:gap-3 md:py-3"
-              >
-                <div className="font-medium text-gray-950 dark:text-white">
-                  {item.name}
-                </div>
-                <div className="text-gray-600 dark:text-gray-300">
-                  {item.role}
-                </div>
-                <div className="leading-6 text-gray-600 dark:text-gray-300">
-                  {item.details}
-                </div>
-              </div>
-            ))}
+            <div className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Organize files · Track progress · Ask from selected sources</div>
           </div>
-        </section>
-      </div>
+          <ProductPreview />
+        </div>
+      </section>
+
+      <section id="how-it-works" aria-labelledby="workflow-heading" className="scroll-mt-24 bg-zinc-50 py-16 dark:bg-zinc-900/50 sm:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-orange-300">How Scrappy works</p>
+            <h2 id="workflow-heading" className="mt-3 text-balance text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">One flow, from upload to answer.</h2>
+            <p className="mt-4 text-base leading-7 text-zinc-600 dark:text-zinc-300">Your file store, processing status, and conversations stay connected.</p>
+          </div>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
+            {steps.map(([number, title, description]) => (
+              <li key={number} className="border-t-2 border-zinc-300 pt-5 dark:border-zinc-700">
+                <span className="text-sm font-semibold tabular-nums text-orange-700 dark:text-orange-300">{number}</span>
+                <h3 className="mt-5 text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">{title}</h3>
+                <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-300">{description}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section aria-labelledby="architecture-heading" className="border-t border-zinc-200 py-16 dark:border-zinc-800 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:px-10">
+          <div className="max-w-md">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-orange-300">Under the hood</p>
+            <h2 id="architecture-heading" className="mt-3 text-balance text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">Simple on the surface. Built in clear layers.</h2>
+            <p className="mt-4 text-base leading-7 text-zinc-600 dark:text-zinc-300">The interface, API, and processing services each have a focused job, so the document workflow stays understandable as it grows.</p>
+          </div>
+          <ul className="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+            {layers.map(([name, technology, detail]) => (
+              <li key={name} className="grid gap-2 py-5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-6">
+                <div>
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">{name}</h3>
+                  <p className="mt-1 text-xs font-medium text-orange-700 dark:text-orange-300">{technology}</p>
+                </div>
+                <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">{detail}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="bg-zinc-950 py-12 text-white dark:border-t dark:border-zinc-800 sm:py-14">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Put your documents to work.</h2>
+            <p className="mt-2 text-sm leading-6 text-zinc-300">Start with a file. Keep the context as the conversation grows.</p>
+          </div>
+          <Link to={startPath} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 self-start rounded-lg bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-orange-100">
+            {isAuthenticated ? "Go to file store" : "Get started"}<span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

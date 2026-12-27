@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate, Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 
@@ -8,7 +8,8 @@ export default function CreateUser() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { createUser, isAuthenticated, authError } = useAuth();
+  const submittingRef = useRef(false);
+  const { createUser, isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -16,52 +17,52 @@ export default function CreateUser() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError("");
     setIsLoading(true);
 
-    // Validation
-    if (password !== confirmPassword) {
-      setError("Passwords don't match");
-      setIsLoading(false);
-      return;
-    }
-
-    if (
-      password.length < 8 ||
-      !/[A-Za-z]/.test(password) ||
-      !/[0-9]/.test(password) ||
-      ![..."!@#$%^&*()-_=+[]{}|;:,.<>?/"].some((character) =>
-        password.includes(character),
-      )
-    ) {
-      setError(
-        "Password must be at least 8 characters and include a letter, number, and special character",
-      );
-      setIsLoading(false);
-      return;
-    }
-
     try {
+      if (password !== confirmPassword) {
+        setError("Passwords don't match");
+        return;
+      }
+
+      if (
+        [...password].length < 8 ||
+        !/\p{L}/u.test(password) ||
+        !/\p{Nd}/u.test(password) ||
+        ![..."!@#$%^&*()-_=+[]{}|;:,.<>?/"].some((character) =>
+          password.includes(character),
+        )
+      ) {
+        setError(
+          "Password must be at least 8 characters and include a letter, number, and special character",
+        );
+        return;
+      }
+
       const result = await createUser({ username, password });
       if (!result.ok) {
         setError(result.error || "User creation failed");
       }
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4.25rem)] items-center justify-center overflow-hidden bg-slate-50 px-4 py-12 dark:bg-slate-950">
-      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-indigo-300/30 blur-3xl dark:bg-indigo-600/10" />
-      <div className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-violet-300/25 blur-3xl dark:bg-violet-600/10" />
-      <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-900/5 sm:p-10 dark:border-slate-800 dark:bg-slate-900">
+    <div className="relative flex min-h-[calc(100vh-4.25rem)] items-center justify-center overflow-hidden bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-orange-300/30 blur-3xl dark:bg-orange-700/10" />
+      <div className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-orange-300/25 blur-3xl dark:bg-orange-700/10" />
+      <div className="relative w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 shadow-xl shadow-zinc-900/5 sm:p-10 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-8">
-          <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-lg font-black text-white shadow-lg shadow-indigo-500/20">S</div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
+          <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-lg bg-orange-500 text-lg font-black text-zinc-950 shadow-sm shadow-orange-500/20">S</div>
+          <h1 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
             Create your account
           </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
             Set up your secure document workspace.
           </p>
         </div>
@@ -76,7 +77,7 @@ export default function CreateUser() {
           <div>
             <label
               htmlFor="username"
-              className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+              className="mb-2 block text-sm font-semibold text-zinc-700 dark:text-zinc-200"
             >
               Username
             </label>
@@ -87,7 +88,7 @@ export default function CreateUser() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
+              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800"
               placeholder="Choose a username"
             />
           </div>
@@ -95,7 +96,7 @@ export default function CreateUser() {
           <div>
             <label
               htmlFor="password"
-              className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+              className="mb-2 block text-sm font-semibold text-zinc-700 dark:text-zinc-200"
             >
               Password
             </label>
@@ -106,7 +107,7 @@ export default function CreateUser() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
+              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800"
               placeholder="Enter your password"
             />
           </div>
@@ -114,7 +115,7 @@ export default function CreateUser() {
           <div>
             <label
               htmlFor="confirmPassword"
-              className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+              className="mb-2 block text-sm font-semibold text-zinc-700 dark:text-zinc-200"
             >
               Confirm Password
             </label>
@@ -125,29 +126,25 @@ export default function CreateUser() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
-              className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-800"
+              className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800"
               placeholder="Confirm your password"
             />
           </div>
-          <p className="mt-2 text-sm text-rose-600 dark:text-rose-300">
-            {authError ? "Error: " + authError : ""}
-          </p>
-
           <button
             type="submit"
             disabled={isLoading}
-            className="h-12 w-full rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-12 w-full rounded-xl bg-orange-700 px-4 text-sm font-semibold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 
-        <div className="mt-7 border-t border-slate-100 pt-6 text-center dark:border-slate-800">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+        <div className="mt-7 border-t border-zinc-100 pt-6 text-center dark:border-zinc-800">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Already have an account?{" "}
             <Link
               to="/user/login"
-              className="font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-300 dark:hover:text-indigo-200"
+              className="font-semibold text-orange-600 transition hover:text-orange-700 dark:text-orange-300 dark:hover:text-orange-200"
             >
               Sign in here
             </Link>

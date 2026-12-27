@@ -60,7 +60,8 @@ async def list_file_chunks_route(
         f"index:{chunk_index if chunk_index is not None else 'all'}:"
         f"limit:{limit}:offset:{offset}"
     )
-    cached_chunks = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_chunks = cache_read.value
     if cached_chunks is not None:
         return [FileChunkRead.model_validate(chunk) for chunk in cached_chunks]
 
@@ -77,6 +78,7 @@ async def list_file_chunks_route(
         cache_key,
         [chunk.model_dump(mode="json") for chunk in file_chunks],
         ADMIN_CACHE_TTL_SECONDS,
+        generation=cache_read.generation,
     )
     return file_chunks
 
@@ -89,7 +91,8 @@ async def get_file_chunk_route(
     session: AsyncSession = Depends(get_session),
 ) -> FileChunkRead:
     cache_key = f"{CACHE_PREFIX}:admin:file-chunk:{file_id or 'all'}:{file_chunk_id}"
-    cached_chunk = await app_cache.get_json(cache_key)
+    cache_read = await app_cache.read_json(cache_key)
+    cached_chunk = cache_read.value
     if cached_chunk is not None:
         return FileChunkRead.model_validate(cached_chunk)
 
@@ -106,7 +109,7 @@ async def get_file_chunk_route(
         )
 
     response = file_chunk[0]
-    await app_cache.set_json(cache_key, response.model_dump(mode="json"), ADMIN_CACHE_TTL_SECONDS)
+    await app_cache.set_json(cache_key, response.model_dump(mode="json"), ADMIN_CACHE_TTL_SECONDS, generation=cache_read.generation)
     return response
 
 

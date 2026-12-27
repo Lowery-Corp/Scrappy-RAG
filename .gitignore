@@ -32,3 +32,6 @@ dist-ssr
 **/__pycache__/
 *.py[cod]
 .venv
+
+# Local documentation
+/docs/

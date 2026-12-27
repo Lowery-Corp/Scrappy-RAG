@@ -1,13 +1,16 @@
 import uuid
+import logging
 from datetime import datetime, timezone
 from fastapi import UploadFile
 from pathlib import PurePosixPath
 from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Any
 
 from models.user_filestore import UserFileStore
 from models.user_file import UserFile
+from models.file_job import FileJob
 from cache.app_cache import app_cache
 from schemas.file_job import FileJobCreate, FileJobUpdate
 from schemas.user_file import UserFileCreate, normalize_visible_file_status
@@ -18,12 +21,18 @@ from repositories.minio import (
     get_bucket_structure,
     rename_path_in_minio,
     upload_file_to_minio,
+    object_exists_in_minio,
+    copy_file_in_minio,
 )
-from repositories.file_job import create_file_job, update_file_job
-from repositories.user_file import get_user_files, delete_user_file, create_user_file
+from repositories.file_job import update_file_job
+from repositories.user_file import get_user_files, delete_user_file
 from repositories.task_queue import TaskQueueError, enqueue_file_ingestion_task
 from core.config import settings
 from core.errors import StorageOperationError
+from core.bucket_structure import change_bucket_structure
+from core.storage_paths import normalize_user_storage_path
+
+logger = logging.getLogger(__name__)
 
 
 async def create_user_bucketstore(user_id: uuid.UUID, bucket_name: str, session: AsyncSession) -> dict[str, str | bool]:
@@ -70,10 +79,9 @@ async def get_user_bucketstore(user_id: uuid.UUID, session: AsyncSession) -> Use
         if not create_filestore_status.get("ok"):
             raise StorageOperationError(f"Failed to create UserFileStore for user ID {user_id}")
 
-        result = await session.execute(select(UserFileStore).where(UserFileStore.user_id == user_id))
-        if len(result.all()) == 0:
+        user_filestore = await session.scalar(select(UserFileStore).where(UserFileStore.user_id == user_id))
+        if user_filestore is None:
             raise StorageOperationError(f"Failed to retrieve UserFileStore for user ID {user_id} after creation")
-        user_filestore = result.scalar_one()
 
     return user_filestore
 
@@ -96,6 +104,29 @@ async def sync_user_bucketstore(user_id: uuid.UUID, session: AsyncSession) -> di
     return {"message": f"UserFileStore updated for user ID {user_id}", "ok": True}
 
 
+async def change_user_bucketstore_structure(
+    user_id: uuid.UUID, session: AsyncSession, action: str, source: str,
+    destination: str | None = None, is_folder: bool = False,
+) -> None:
+    await get_user_bucketstore(user_id, session)
+    filestore = await session.scalar(
+        select(UserFileStore).where(UserFileStore.user_id == user_id).with_for_update()
+    )
+    if filestore is None:
+        raise StorageOperationError("User filestore is missing")
+    try:
+        structure = change_bucket_structure(
+            filestore.bucket_structure, action, source, destination, is_folder,
+        )
+    except (KeyError, ValueError):
+        await session.rollback()
+        await sync_user_bucketstore(user_id, session)
+        return
+    await update_user_bucketstore(user_id, structure, session)
+    await app_cache.invalidate_user(user_id)
+    await app_cache.invalidate_admin()
+
+
 async def create_folder_in_bucketstore(
     user_id: uuid.UUID,
     folder_path: str,
@@ -110,7 +141,7 @@ async def create_folder_in_bucketstore(
     if not result.get("ok"):
         raise StorageOperationError("Failed to create folder in object storage")
 
-    await sync_user_bucketstore(user_id=user_id, session=session)
+    await change_user_bucketstore_structure(user_id, session, "add", storage_path, is_folder=True)
     return {"ok": True, "message": "Folder created"}
 
 
@@ -156,7 +187,10 @@ async def rename_path_in_bucketstore(
             .values(storage_key=destination_key)
         )
     await session.commit()
-    await sync_user_bucketstore(user_id=user_id, session=session)
+    await change_user_bucketstore_structure(
+        user_id, session, "move", f"home/{source_path.strip('/')}",
+        f"home/{destination_path.strip('/')}", is_folder,
+    )
     return {"ok": True, "message": "Path renamed"}
 
 
@@ -190,104 +224,134 @@ async def add_file_to_bucketstore(
         return {"message": "Invalid filename", "ok": False}
 
     parsed_file_path: str = f"{safe_path}/{safe_filename}" if str(safe_path) != "." else safe_filename
-    storage_key: str = f"home/{parsed_file_path}".replace("//", "/").lower()
+    storage_key: str = f"home/{parsed_file_path}".replace("//", "/")
+    if safe_filename == ".scrappy-staging" or (safe_path.parts and safe_path.parts[0] == ".scrappy-staging"):
+        return {"message": "Invalid file path", "ok": False}
+    staging_key = f"home/.scrappy-staging/{uuid.uuid4()}"
+    staged = False
+    promoted = False
 
-    await file.seek(0)
-    upload_file = await upload_file_to_minio(
-        bucket_name=bucket_name,
-        file_path=storage_key,
-        file_data=file.file,
-        content_length=file.size,
-    )
-    if not upload_file["ok"]:
-        return {"message": f"Failed to upload file '{file_path}' to bucketstore for user ID {user_id}", "ok": False}
-
-    storage_key = upload_file["uploaded_file"]["object_name"]
-
-    new_user_file = None
     try:
-        user_files = await get_user_files(storage_key=storage_key, user_id=user_id, session=session)
-        user_file = user_files[0] if user_files else None
+        existing_file = await session.scalar(
+            select(UserFile).where(
+                UserFile.user_id == user_id, UserFile.storage_key == storage_key,
+            ).with_for_update()
+        )
+        if existing_file is not None and existing_file.status != "deleted":
+            await session.rollback()
+            return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
+        if await object_exists_in_minio(bucket_name, storage_key):
+            await session.rollback()
+            return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
+        if existing_file is not None:
+            await session.delete(existing_file)
+            await session.flush()
 
-        if user_file:
-            await delete_user_file(file_id=user_file.file_id, session=session)
-
-        file_name: str = str(file.filename).lower().strip()
-        mime_type: str | None = file.content_type if file.content_type else None
-
-        new_user_file_data: UserFileCreate = UserFileCreate(
+        file_data = UserFileCreate(
             user_id=user_id,
-            original_filename=file_name,
+            original_filename=safe_filename,
             storage_key=storage_key,
-            mime_type=mime_type,
+            mime_type=file.content_type or None,
             file_size_bytes=file.size,
             status="uploaded",
             embedding_model=embedding_model or settings.lite_llm_embedding_model,
             embedding_provider="openai" if (embedding_model or settings.lite_llm_embedding_model).startswith("openai:") else "local",
             uploaded_at=datetime.now(timezone.utc),
         )
-
-        new_user_file = await create_user_file(new_user_file=new_user_file_data, session=session)
-        if new_user_file is None:
-            raise RuntimeError(f"Failed to create UserFile for storage key '{storage_key}' and user ID {user_id}")
-
-        sync_user_bucketstore_status = await sync_user_bucketstore(user_id=user_id, session=session)
-        if not sync_user_bucketstore_status.get("ok"):
-            raise RuntimeError(f"Failed to sync UserFileStore after file upload: {sync_user_bucketstore_status}")
-
-        file_job = FileJobCreate(
+        new_user_file = UserFile(file_id=uuid.uuid4(), **file_data.model_dump())
+        file_job_data = FileJobCreate(
             file_id=new_user_file.file_id,
             job_type="ingest",
             max_attempts=3,
         )
+        new_file_job = FileJob(job_id=uuid.uuid4(), **file_job_data.model_dump())
+        session.add_all([new_user_file, new_file_job])
+        await session.flush()
 
-        new_file_job = await create_file_job(user_id=user_id, file_job=file_job, session=session)
-        if new_file_job is None or new_file_job.job_id is None:
-            raise RuntimeError(f"Failed to create file job for file ID {new_user_file.file_id} and user ID {user_id}")
+        await file.seek(0)
+        upload_result = await upload_file_to_minio(
+            bucket_name=bucket_name,
+            file_path=staging_key,
+            file_data=file.file,
+            content_length=file.size,
+        )
+        if not upload_result.get("ok"):
+            raise StorageOperationError("Failed to stage file in object storage")
+        staged = True
+        await copy_file_in_minio(bucket_name, staging_key, storage_key)
+        promoted = True
 
+        locked_store = await session.scalar(
+            select(UserFileStore).where(UserFileStore.user_id == user_id).with_for_update()
+        )
+        if locked_store is None:
+            raise StorageOperationError("User filestore is missing")
+        locked_store.bucket_structure = change_bucket_structure(
+            locked_store.bucket_structure or {}, "add", storage_key,
+        )
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        if promoted:
+            await delete_path_from_minio(bucket_name=bucket_name, path=storage_key)
+        if staged:
+            await delete_path_from_minio(bucket_name=bucket_name, path=staging_key)
+        return {"ok": False, "conflict": True, "message": "A file with this path already exists"}
+    except Exception:
+        await session.rollback()
+        if promoted:
+            await delete_path_from_minio(bucket_name=bucket_name, path=storage_key)
+        if staged:
+            await delete_path_from_minio(bucket_name=bucket_name, path=staging_key)
+        raise
+
+    cleanup = await delete_path_from_minio(bucket_name=bucket_name, path=staging_key)
+    if not cleanup.get("ok"):
+        logger.warning("Could not remove staged upload %s", staging_key)
+    await app_cache.invalidate_user(user_id)
+    await app_cache.invalidate_admin()
+
+    try:
+        queued_task = await enqueue_file_ingestion_task(
+            file_id=new_user_file.file_id,
+            storage_key=storage_key,
+            user_id=user_id,
+            file_job_id=new_file_job.job_id,
+            access_token=access_token,
+            embedding_model=embedding_model,
+        )
+    except Exception as exc:
+        if not isinstance(exc, TaskQueueError):
+            logger.exception("Could not dispatch uploaded file for ingestion")
         try:
-            queued_task = await enqueue_file_ingestion_task(
-                file_id=new_user_file.file_id,
-                storage_key=storage_key,
-                user_id=user_id,
-                file_job_id=new_file_job.job_id,
-                access_token=access_token,
-                embedding_model=embedding_model,
-            )
-        except TaskQueueError as exc:
             await update_file_job(
                 job_id=new_file_job.job_id,
                 file_job_update=FileJobUpdate(
-                    status="pending",
-                    error_message=f"Ingestion queue unavailable: {exc}",
+                    status="pending", error_message="Ingestion queue unavailable",
                 ),
                 session=session,
             )
-            return {
-                "ok": True,
-                "message": f"File '{storage_key}' uploaded; ingestion is pending queue availability",
-            }
+        except Exception:
+            logger.exception("Could not record pending ingestion state")
+        return {"ok": True, "message": "File uploaded; ingestion is pending queue availability"}
 
-        queued_at = datetime.now(timezone.utc)
+    try:
         await update_file_job(
             job_id=new_file_job.job_id,
             file_job_update=FileJobUpdate(
                 status="queued",
-                queued_at=queued_at,
+                queued_at=datetime.now(timezone.utc),
                 queue_name=queued_task.queue_name,
                 worker_id=queued_task.task_id,
             ),
             session=session,
         )
     except Exception:
-        await delete_path_from_minio(bucket_name=bucket_name, path=storage_key)
-        if new_user_file is not None:
-            await delete_user_file(file_id=new_user_file.file_id, session=session)
-        raise
+        logger.exception("File was queued but its local job status could not be updated")
 
     return {
         "ok": True,
-        "message": f"File '{storage_key}' added to UserFileStore for user ID {user_id}",
+        "message": f"File '{storage_key}' uploaded",
     }
 
 
@@ -320,6 +384,54 @@ async def get_user_bucketstore_structure(user_id: uuid.UUID, session: AsyncSessi
     return {"bucket_structure": bucket_structure, "file_metadata": file_metadata}
 
 
+async def list_user_bucketstore_folder(
+    user_id: uuid.UUID, folder_path: str, limit: int, offset: int, session: AsyncSession,
+) -> dict[str, Any]:
+    normalized_path = normalize_user_storage_path(
+        f"home/{folder_path.strip('/')}" if folder_path.strip("/") else "home",
+    )
+    store = await get_user_bucketstore(user_id, session)
+    node = store.bucket_structure or {}
+    for component in normalized_path.removeprefix("home").strip("/").split("/"):
+        if not component:
+            continue
+        node = node.get(component)
+        if not isinstance(node, dict):
+            raise ValueError("Folder does not exist")
+
+    entries = sorted(
+        ((name, isinstance(value, dict)) for name, value in node.items() if name),
+        key=lambda entry: (not entry[1], entry[0].casefold(), entry[0]),
+    )
+    page = entries[offset:offset + limit]
+    prefix = normalized_path + "/"
+    file_keys = [prefix + name for name, is_folder in page if not is_folder]
+    metadata_by_key = {}
+    if file_keys:
+        result = await session.scalars(
+            select(UserFile).where(UserFile.user_id == user_id, UserFile.storage_key.in_(file_keys))
+        )
+        metadata_by_key = {item.storage_key: item for item in result}
+
+    items = []
+    for name, is_folder in page:
+        storage_key = prefix + name
+        metadata = metadata_by_key.get(storage_key)
+        items.append({
+            "name": name,
+            "path": "/" + storage_key.removeprefix("home/"),
+            "type": "folder" if is_folder else "file",
+            "metadata": {
+                "created_at": metadata.created_at.isoformat(),
+                "updated_at": metadata.updated_at.isoformat(),
+                "uploaded_at": metadata.uploaded_at.isoformat(),
+                "file_size_bytes": metadata.file_size_bytes,
+                "status": normalize_visible_file_status(metadata.status),
+            } if metadata else {},
+        })
+    return {"items": items, "total": len(entries), "next_offset": offset + limit if offset + limit < len(entries) else None}
+
+
 async def download_file_from_bucketstore(user_id: str, file_path: str, session: AsyncSession) -> dict[str, Any]:
     return {"ok": True}
 
@@ -334,12 +446,13 @@ async def delete_file_from_bucketstore(user_id: uuid.UUID, file_path: str, sessi
         raise StorageOperationError("Failed to delete file from object storage")
 
     await delete_user_file(user_id=user_id, storage_key=storage_key, session=session)
+    await change_user_bucketstore_structure(user_id, session, "remove", storage_key)
 
     return {"ok": True}
 
 
-async def delete_folder_from_bucketstore(user_id: str, file_path: str, session: AsyncSession, is_folder: bool = False) -> dict[str, Any]:
-    storage_key_prefix = f"home/{file_path.strip('/')}".replace("//", "/").lower()
+async def delete_folder_from_bucketstore(user_id: uuid.UUID, file_path: str, session: AsyncSession, is_folder: bool = False) -> dict[str, Any]:
+    storage_key_prefix = f"home/{file_path.strip('/')}".replace("//", "/")
     if is_folder and not storage_key_prefix.endswith("/"):
         storage_key_prefix += "/"
 
@@ -358,8 +471,6 @@ async def delete_folder_from_bucketstore(user_id: str, file_path: str, session: 
     await session.execute(stmt)
     await session.commit()
 
-    sync_user_bucketstore_status = await sync_user_bucketstore(user_id=uuid.UUID(user_id), session=session)
-    if not sync_user_bucketstore_status.get("ok"):
-        raise StorageOperationError("Failed to sync UserFileStore after folder deletion")
+    await change_user_bucketstore_structure(user_id, session, "remove", storage_key_prefix)
 
     return {"ok": True}
