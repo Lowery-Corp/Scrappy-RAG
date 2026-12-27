@@ -13,6 +13,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  diagnose-node:
+    runs-on: ubuntu-latest
+    environment: build and deploy
+    steps:
+      - name: Inspect production database state
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          SERVER_APP_DIR: ${{ secrets.SERVER_APP_DIR }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: 22
+          protocol: tcp4
+          timeout: 1m
+          envs: SERVER_APP_DIR
+          script: |
+            set -eu
+            cd "${SERVER_APP_DIR:?SERVER_APP_DIR is required}"
+            python3 - <<'PY'
+            import json
+            import subprocess
+
+            command = ["docker", "compose", "-f", "docker-compose.production.yaml"]
+            result = subprocess.run(command + ["ps", "--format", "json"], capture_output=True, text=True)
+            if result.returncode:
+                print("Compose status unavailable")
+            else:
+                for line in result.stdout.splitlines():
+                    item = json.loads(line)
+                    if item.get("Service") in {"postgres", "backend", "db-cache"}:
+                        print("service", item.get("Service"), "state", item.get("State"), "health", item.get("Health"), "exit", item.get("ExitCode"))
+
+            disk = subprocess.run(["df", "-P", "/"], capture_output=True, text=True)
+            if disk.returncode == 0:
+                print("root disk", disk.stdout.splitlines()[-1])
+
+            categories = {
+                "disk_full": "No space left on device",
+                "permission_denied": "Permission denied",
+                "database_ready": "database system is ready to accept connections",
+                "database_shutdown": "database system is shut down",
+                "fatal": "FATAL:",
+                "panic": "PANIC:",
+                "operational_error": "OperationalError",
+                "connection_refused": "ConnectionRefusedError",
+                "invalid_password": "InvalidPasswordError",
+                "undefined_column": "UndefinedColumnError",
+            }
+            for service in ("postgres", "backend"):
+                logs = subprocess.run(command + ["logs", "--no-color", "--tail", "120", service], capture_output=True, text=True)
+                output = logs.stdout + logs.stderr
+                print(service, "recent error categories", {name: output.count(phrase) for name, phrase in categories.items() if phrase in output})
+            PY
+
   validate:
     runs-on: ubuntu-latest
     environment: build and deploy
@@ -270,11 +325,11 @@ jobs:
             docker compose $COMPOSE_FILES up -d --no-build --remove-orphans
             for attempt in $(seq 1 30); do
               if docker compose $COMPOSE_FILES exec -T backend curl --fail --silent --show-error \
-                http://localhost:8000/api/v1/health; then
+                http://localhost:8000/api/v1/health/ready; then
                 break
               fi
               if [ "$attempt" -eq 30 ]; then
-                echo "Backend health check did not pass after 60 seconds" >&2
+                echo "Backend database readiness check did not pass after 60 seconds" >&2
                 exit 1
               fi
               sleep 2
