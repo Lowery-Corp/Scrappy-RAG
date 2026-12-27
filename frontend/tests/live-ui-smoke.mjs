@@ -28,6 +28,11 @@ try {
         const page = await context.newPage();
         const errors = [];
         page.on("pageerror", (error) => errors.push(`JavaScript: ${error.message}`));
+        page.on("console", (message) => {
+          if (message.type() === "error" && /CORS|ERR_|SSL|certificate/i.test(message.text())) {
+            errors.push(`Browser console: ${message.text()}`);
+          }
+        });
         page.on("requestfailed", (request) => {
           errors.push(`Request failed: ${request.method()} ${request.url()} (${request.failure()?.errorText})`);
         });
