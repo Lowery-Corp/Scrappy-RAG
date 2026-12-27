@@ -37,9 +37,9 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
-        <div className="flex items-center gap-3 rounded-full border border-slate-200 bg-white px-4 py-2 shadow-sm">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-indigo-500" />
+      <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-300">
+        <div className="flex items-center gap-3 rounded-full border border-zinc-800 bg-zinc-900 px-4 py-2 shadow-sm">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-orange-500" />
           Loading your workspace…
         </div>
       </div>
@@ -47,17 +47,17 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <nav className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 shadow-[0_1px_12px_rgba(15,23,42,0.04)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <nav className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 shadow-[0_1px_12px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/95">
         <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
           <div className="flex h-[4.25rem] items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-8">
               <Link
                 to={isAuthenticated ? "/" : "/user/login"}
                 onClick={closeMobileMenu}
-                className="flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight text-slate-950 dark:text-white"
+                className="flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight text-zinc-950 dark:text-white"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-black text-white shadow-lg shadow-indigo-500/20">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-sm font-black text-zinc-950 shadow-sm shadow-orange-500/20">
                   S
                 </span>
                 Scrappy
@@ -71,8 +71,8 @@ export default function App() {
                     className={({ isActive }) =>
                       `rounded-lg px-3 py-2 text-sm font-medium transition ${
                         isActive
-                          ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                          ? "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                       }`
                     }
                   >
@@ -87,13 +87,13 @@ export default function App() {
                 <>
                   <Link
                     to="/"
-                    className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700 sm:inline-flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:text-indigo-300"
+                    className="hidden rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-sm font-medium text-zinc-700 transition hover:border-orange-200 hover:text-orange-700 sm:inline-flex dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-orange-500/50 dark:hover:text-orange-300"
                   >
                     {user?.username}
                   </Link>
                   <button
                     onClick={handleLogout}
-                    className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 sm:inline-flex dark:text-slate-300 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                    className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-zinc-500 transition hover:bg-rose-50 hover:text-rose-600 sm:inline-flex dark:text-zinc-300 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                   >
                     Sign out
                   </button>
@@ -101,7 +101,7 @@ export default function App() {
               ) : (
                 <Link
                   to="/user/login"
-                  className="hidden rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 sm:inline-flex"
+                  className="hidden rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-800 sm:inline-flex"
                 >
                   Sign in
                 </Link>
@@ -112,7 +112,7 @@ export default function App() {
                 aria-controls="mobile-navigation"
                 aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                 onClick={() => setMobileMenuOpen((open) => !open)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 md:hidden dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:bg-zinc-100 md:hidden dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
                 <span className="text-lg">{mobileMenuOpen ? "×" : "☰"}</span>
               </button>
@@ -120,7 +120,7 @@ export default function App() {
           </div>
 
           {mobileMenuOpen && (
-            <div id="mobile-navigation" className="border-t border-slate-100 py-3 md:hidden dark:border-slate-800">
+            <div id="mobile-navigation" className="border-t border-zinc-100 py-3 md:hidden dark:border-zinc-800">
               <div className="grid gap-1">
                 {navItems.map((item) => (
                   <NavLink
@@ -130,8 +130,8 @@ export default function App() {
                     className={({ isActive }) =>
                       `rounded-lg px-3 py-2.5 text-sm font-medium ${
                         isActive
-                          ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
-                          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                          ? "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+                          : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                       }`
                     }
                   >
@@ -152,7 +152,7 @@ export default function App() {
                   <Link
                     to="/user/login"
                     onClick={closeMobileMenu}
-                    className="mt-1 rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white"
+                    className="mt-1 rounded-lg bg-orange-700 px-3 py-2.5 text-sm font-semibold text-white"
                   >
                     Sign in
                   </Link>

@@ -10,6 +10,8 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - The top navigation groups the app links beside the Scrappy brand, with the user account action on the right.
 - `Welcome, {username}` is a clickable button that routes to the landing page.
 - The standalone Home page is no longer used by the router; `/` and `/home` render About.
+- About now leads with the upload-to-answer workflow and directs signed-in users to the file store or chat. Visitors see account creation and a workflow overview.
+- The interface uses a dark charcoal and orange theme across navigation, account pages, the file store, and document chat. Status and error messages retain distinct colors.
 
 ### File Store
 - Users can upload files into a protected file store.
@@ -39,6 +41,7 @@ Scrappy is a full-stack document workspace for uploading user files, tracking th
 - Chat history loads older pages with a creation-time cursor, and chat and file lists can load independently when one service fails.
 - Chat search and bulk selection cover loaded conversations. Deletion asks for confirmation. Drafts and pending sends stay with their conversation; the mobile composer has a document chooser, and the thread offers **Jump to latest** when reading older messages.
 - The chat list sidebar can collapse into a compact bar on desktop and mobile to leave more room for the conversation. Its collapsed state is remembered in the browser.
+- The chat page presents the conversation title, selected document count, model status, and document chooser in a responsive layout. On mobile, the chooser remains reachable in the initial viewport.
 
 ### Backend and Processing
 - FastAPI exposes REST routes under `/api/v1`.

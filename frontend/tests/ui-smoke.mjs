@@ -215,6 +215,42 @@ const browser = await chromium.launch({
   headless: true, executablePath: process.env.SCRAPPY_TEST_CHROME, args: ["--no-sandbox"],
 });
 try {
+  await check("About page guides visitors and fits desktop and mobile", async () => {
+    const state = fixture();
+    const { page, errors } = await setup(browser, state);
+    await page.goto(`${base}/about`);
+    await page.getByRole("heading", { level: 1, name: "From scattered files to clearer answers." }).waitFor();
+    assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
+    await page.getByRole("link", { name: /Open file store/ }).waitFor();
+    await page.getByRole("link", { name: "Start a chat" }).waitFor();
+    await page.screenshot({ path: "/tmp/scrappy-about-desktop.png", fullPage: true });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.screenshot({ path: "/tmp/scrappy-about-dark.png", fullPage: true });
+    await page.emulateMedia({ colorScheme: "light" });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(overflow <= 1, `About page overflows at ${width}px by ${overflow}px`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: "/tmp/scrappy-about-mobile.png", fullPage: true });
+    await page.getByRole("link", { name: /Open file store/ }).click();
+    await page.waitForURL("**/store");
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    const visitor = fixture(); visitor.authenticated = false;
+    const { page: guestPage, errors: guestErrors } = await setup(browser, visitor, { width: 390, height: 844 });
+    await guestPage.goto(`${base}/about`);
+    await guestPage.getByRole("link", { name: /Create an account/ }).waitFor();
+    await guestPage.getByRole("link", { name: "See how it works" }).click();
+    await guestPage.waitForURL("**/about#how-it-works");
+    await guestPage.getByRole("link", { name: /Create an account/ }).click();
+    await guestPage.waitForURL("**/user/create");
+    assert.deepEqual(guestErrors, []);
+    await guestPage.close();
+  });
+
   await check("mobile navigation, protected route, and login", async () => {
     const state = fixture(); state.authenticated = false;
     const { page, errors } = await setup(browser, state, { width: 390, height: 844 });
@@ -226,7 +262,7 @@ try {
     await page.getByLabel("Password").fill("test-password");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByLabel("Open menu").click();
-    await page.getByRole("link", { name: "File Store" }).waitFor();
+    await page.getByRole("link", { name: "File Store", exact: true }).waitFor();
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -341,6 +377,8 @@ try {
     const { page, errors } = await setup(browser, state);
     await page.goto(`${base}/chat/${id(1)}`);
     await page.locator("section").getByText(`Answer ${id(1)}`, { exact: true }).waitFor();
+    assert.equal(await page.locator("html").getAttribute("class"), "dark");
+    await page.screenshot({ path: "/tmp/scrappy-chat-orange-desktop.png", fullPage: true });
     const model = page.getByRole("combobox", { name: "Chat model" });
     assert.equal(await model.locator("option").count(), 2);
     await model.selectOption("openai:gpt-test");
@@ -394,6 +432,14 @@ try {
     const state = fixture();
     const { page, errors } = await setup(browser, state, { width: 390, height: 844 });
     await page.goto(`${base}/chat/new`);
+    await page.getByRole("heading", { name: "Chats" }).waitFor();
+    await page.screenshot({ path: "/tmp/scrappy-chat-orange-mobile.png", fullPage: true });
+    const welcomeBounds = await page.getByRole("heading", { name: "Answers start with your documents." }).boundingBox();
+    assert.ok(welcomeBounds && welcomeBounds.y >= 0 && welcomeBounds.y + welcomeBounds.height <= 844,
+      `Chat welcome text is outside the mobile viewport: ${JSON.stringify(welcomeBounds)}`);
+    const guidanceBounds = await page.getByText(/Choose a ready file, pick a model/).boundingBox();
+    assert.ok(guidanceBounds && guidanceBounds.y + guidanceBounds.height <= 844,
+      `Chat guidance is outside the mobile viewport: ${JSON.stringify(guidanceBounds)}`);
     const sidebar = page.locator('aside[aria-label="Chats sidebar"]');
     const expandedHeight = (await sidebar.boundingBox()).height;
     await page.getByRole("button", { name: "Collapse chats sidebar" }).click();

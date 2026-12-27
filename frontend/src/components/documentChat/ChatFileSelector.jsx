@@ -96,16 +96,16 @@ export default function ChatFileSelector({
   );
 
   return (
-    <aside className={`flex w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white/95 shadow-lg dark:border-gray-700 dark:bg-gray-800/95 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:shadow-none xl:w-80 ${className}`}>
-      <div className="shrink-0 border-b border-gray-200 p-3 text-left dark:border-gray-700">
+    <aside className={`flex w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white/95 shadow-lg dark:border-zinc-700 dark:bg-zinc-800/95 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:shadow-none xl:w-80 ${className}`}>
+      <div className="shrink-0 border-b border-zinc-200 p-3 text-left dark:border-zinc-700">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-base font-medium text-gray-900 dark:text-white">
+          <h2 className="m-0 text-base font-medium text-zinc-900 dark:text-white">
             Your Files
           </h2>
 
           <Link
             to="/store"
-            className="w-full rounded-md border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-200 dark:hover:bg-purple-900/50 md:w-auto"
+            className="w-full rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-medium text-orange-700 transition-colors hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200 dark:hover:bg-orange-900/50 md:w-auto"
           >
             Upload
           </Link>
@@ -118,15 +118,15 @@ export default function ChatFileSelector({
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search files..."
-            className="h-9 w-full rounded-md border border-gray-300 bg-white px-2.5 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-purple-900"
+            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-orange-900"
           />
         </label>
       </div>
 
-      <div className="max-h-[28%] shrink-0 overflow-hidden border-b border-gray-200 px-3 py-2 text-left dark:border-gray-700">
+      <div className="max-h-[28%] shrink-0 overflow-hidden border-b border-zinc-200 px-3 py-2 text-left dark:border-zinc-700">
         { selectedChatId ?
           <>
-            <h2 className="m-0 px-2 text-xs font-normal tracking-wide text-gray-500 dark:text-gray-400">
+            <h2 className="m-0 px-2 text-xs font-normal tracking-wide text-zinc-500 dark:text-zinc-400">
               Selected Files
             </h2>
             <div className="mt-1.5 max-h-[calc(100%-1.25rem)] overflow-y-auto pr-1">
@@ -144,8 +144,8 @@ export default function ChatFileSelector({
                         key={fileId}
                         className={`group min-w-56 rounded-md border px-2 py-1 text-left transition-colors lg:min-w-0 ${
                           isActive
-                            ? "border-purple-300 bg-purple-50 dark:border-purple-700 dark:bg-purple-950/40"
-                            : "border-transparent bg-transparent hover:bg-gray-50 dark:hover:bg-gray-700/60"
+                            ? "border-orange-300 bg-orange-50 dark:border-orange-700 dark:bg-orange-950/40"
+                            : "border-transparent bg-transparent hover:bg-zinc-50 dark:hover:bg-zinc-700/60"
                         } ${isSelected ? "ring-1 ring-red-400 dark:ring-red-500" : ""}`}
                       >
                         <button
@@ -156,11 +156,11 @@ export default function ChatFileSelector({
                           className="w-full min-w-0 text-left"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-gray-800 dark:text-gray-100">
+                            <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-zinc-800 dark:text-zinc-100">
                               {fileName}
                             </p>
 
-                            <span className="hidden shrink-0 text-xs font-normal text-gray-400 dark:text-gray-500 xl:inline">
+                            <span className="hidden shrink-0 text-xs font-normal text-zinc-400 dark:text-zinc-500 xl:inline">
                               {updatedAt}
                             </span>
                           </div>
@@ -170,7 +170,7 @@ export default function ChatFileSelector({
                   })}
                 </div>
               ) : (
-                <p className="text-xs font-normal text-gray-400 dark:text-gray-500">
+                <p className="text-xs font-normal text-zinc-400 dark:text-zinc-500">
                   {searchQuery
                     ? "No selected files match your search"
                     : "No files selected"}
@@ -178,14 +178,14 @@ export default function ChatFileSelector({
               )}
             </div>
           </>
-        : <p className="text-xs font-normal text-gray-400 dark:text-gray-500">
+        : <p className="text-xs font-normal text-zinc-400 dark:text-zinc-500">
             Select files to attach to your new chat.
           </p>
         }
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2">
-        <h2 className="m-0 shrink-0 px-2 text-xs font-normal tracking-wide text-gray-500 dark:text-gray-400">
+        <h2 className="m-0 shrink-0 px-2 text-xs font-normal tracking-wide text-zinc-500 dark:text-zinc-400">
           All Files
         </h2>
 
@@ -204,8 +204,8 @@ export default function ChatFileSelector({
                     key={fileId}
                     className={`group min-w-56 rounded-md border px-2 py-1 text-left transition-colors lg:min-w-0 ${
                       isActive
-                        ? "border-purple-300 bg-purple-50 dark:border-purple-700 dark:bg-purple-950/40"
-                        : "border-transparent bg-transparent hover:bg-gray-50 dark:hover:bg-gray-700/60"
+                        ? "border-orange-300 bg-orange-50 dark:border-orange-700 dark:bg-orange-950/40"
+                        : "border-transparent bg-transparent hover:bg-zinc-50 dark:hover:bg-zinc-700/60"
                     } ${isSelected ? "ring-1 ring-red-400 dark:ring-red-500" : ""}`}
                   >
                     <button
@@ -216,11 +216,11 @@ export default function ChatFileSelector({
                       className="w-full min-w-0 text-left"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-gray-800 dark:text-gray-100">
+                        <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-normal text-zinc-800 dark:text-zinc-100">
                           {fileName}
                         </p>
 
-                        <span className="hidden shrink-0 text-xs font-normal text-gray-400 dark:text-gray-500 xl:inline">
+                        <span className="hidden shrink-0 text-xs font-normal text-zinc-400 dark:text-zinc-500 xl:inline">
                           {updatedAt}
                         </span>
                       </div>
@@ -230,7 +230,7 @@ export default function ChatFileSelector({
               })}
             </div>
           ) : (
-            <p className="px-2 py-1 text-xs font-normal text-gray-400 dark:text-gray-500">
+            <p className="px-2 py-1 text-xs font-normal text-zinc-400 dark:text-zinc-500">
               {searchQuery ? "No files match your search" : "No available files"}
             </p>
           )}

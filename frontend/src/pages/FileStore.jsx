@@ -342,11 +342,11 @@ export default function FileStore() {
     selectedFolders.length === 1 && selectedItems.length === 1;
 
   return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-50 dark:bg-zinc-950">
       <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {isLoading && (
-          <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600 dark:text-indigo-300">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-indigo-500" />
+          <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-orange-600 dark:text-orange-300">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-orange-500" />
             Syncing workspace
           </div>
         )}
@@ -393,7 +393,7 @@ export default function FileStore() {
           onDragLeave={handleDragLeave}
         />
         {nextFolderOffset !== null && (
-          <button type="button" onClick={loadMoreFiles} disabled={loadingMoreFiles} className="mt-3 rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-700 disabled:opacity-50 dark:text-indigo-300">
+          <button type="button" onClick={loadMoreFiles} disabled={loadingMoreFiles} className="mt-3 rounded-lg border border-orange-300 px-4 py-2 text-sm font-medium text-orange-700 disabled:opacity-50 dark:text-orange-300">
             {loadingMoreFiles ? "Loading files..." : "Load more files"}
           </button>
         )}

@@ -39,7 +39,7 @@ export default function ModelSelector({ kind, value, onChange }) {
   );
 
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+    <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
       {label}
       <select
         aria-label={label}
@@ -49,7 +49,7 @@ export default function ModelSelector({ kind, value, onChange }) {
           onChange(event.target.value);
         }}
         disabled={models.length === 0}
-        className="max-w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+        className="max-w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
       >
         {models.length === 0 && <option value="">{isLoading ? "Loading models…" : "No models available"}</option>}
         {localModels.length > 0 && <optgroup label="Local models">

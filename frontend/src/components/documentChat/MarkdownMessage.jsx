@@ -4,7 +4,7 @@ const inlinePatterns = [
     render: (content, key) => (
       <code
         key={key}
-        className="rounded bg-gray-200 px-1 py-0.5 font-mono text-[0.8125rem] text-gray-900 dark:bg-gray-800 dark:text-gray-100"
+        className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[0.8125rem] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
       >
         {content}
       </code>
@@ -26,7 +26,7 @@ const inlinePatterns = [
         href={href}
         target="_blank"
         rel="noreferrer"
-        className="font-medium text-purple-700 underline underline-offset-2 hover:text-purple-800 dark:text-purple-300 dark:hover:text-purple-200"
+        className="font-medium text-orange-700 underline underline-offset-2 hover:text-orange-800 dark:text-orange-300 dark:hover:text-orange-200"
       >
         {content}
       </a>
@@ -187,14 +187,14 @@ export default function MarkdownMessage({ text }) {
   const blocks = parseMarkdown(text);
 
   return (
-    <div className="space-y-2 text-sm leading-5 text-gray-800 dark:text-gray-100">
+    <div className="space-y-2 text-sm leading-5 text-zinc-800 dark:text-zinc-100">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           const HeadingTag = block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5";
           return (
             <HeadingTag
               key={index}
-              className="mt-1 font-semibold text-gray-950 first:mt-0 dark:text-white"
+              className="mt-1 font-semibold text-zinc-950 first:mt-0 dark:text-white"
             >
               {renderInline(block.text)}
             </HeadingTag>
@@ -205,7 +205,7 @@ export default function MarkdownMessage({ text }) {
           return (
             <blockquote
               key={index}
-              className="border-l-2 border-purple-300 pl-3 text-gray-600 dark:border-purple-700 dark:text-gray-300"
+              className="border-l-2 border-orange-300 pl-3 text-zinc-600 dark:border-orange-700 dark:text-zinc-300"
             >
               {renderInline(block.text)}
             </blockquote>
@@ -216,7 +216,7 @@ export default function MarkdownMessage({ text }) {
           return (
             <pre
               key={index}
-              className="overflow-x-auto rounded-md bg-gray-950 p-3 text-xs leading-5 text-gray-100"
+              className="overflow-x-auto rounded-md bg-zinc-950 p-3 text-xs leading-5 text-zinc-100"
             >
               <code>{block.text}</code>
             </pre>

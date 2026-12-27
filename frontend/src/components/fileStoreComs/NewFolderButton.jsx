@@ -5,7 +5,7 @@ export default function NewFolderButton({ onNewFolder, className }) {
       onClick={onNewFolder}
       className={className}
     >
-      <span aria-hidden="true">＋</span> New folder
+      <span aria-hidden="true">+</span> New folder
     </button>
   );
 }
