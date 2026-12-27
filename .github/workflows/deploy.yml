@@ -17,56 +17,51 @@ jobs:
     runs-on: ubuntu-latest
     environment: build and deploy
     steps:
-      - name: Inspect production database state
-        uses: appleboy/ssh-action@v1.2.0
-        env:
-          SERVER_APP_DIR: ${{ secrets.SERVER_APP_DIR }}
+      - name: Connect to Scrappy node over Tailscale
+        uses: tailscale/github-action@v3
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: 22
-          protocol: tcp4
-          timeout: 1m
-          envs: SERVER_APP_DIR
-          script: |
-            set -eu
-            cd "${SERVER_APP_DIR:?SERVER_APP_DIR is required}"
-            python3 - <<'PY'
-            import json
-            import subprocess
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
 
-            command = ["docker", "compose", "-f", "docker-compose.production.yaml"]
-            result = subprocess.run(command + ["ps", "--format", "json"], capture_output=True, text=True)
-            if result.returncode:
-                print("Compose status unavailable")
-            else:
-                for line in result.stdout.splitlines():
-                    item = json.loads(line)
-                    if item.get("Service") in {"postgres", "backend", "db-cache"}:
-                        print("service", item.get("Service"), "state", item.get("State"), "health", item.get("Health"), "exit", item.get("ExitCode"))
-
-            disk = subprocess.run(["df", "-P", "/"], capture_output=True, text=True)
-            if disk.returncode == 0:
-                print("root disk", disk.stdout.splitlines()[-1])
-
-            categories = {
-                "disk_full": "No space left on device",
-                "permission_denied": "Permission denied",
-                "database_ready": "database system is ready to accept connections",
-                "database_shutdown": "database system is shut down",
-                "fatal": "FATAL:",
-                "panic": "PANIC:",
-                "operational_error": "OperationalError",
-                "connection_refused": "ConnectionRefusedError",
-                "invalid_password": "InvalidPasswordError",
-                "undefined_column": "UndefinedColumnError",
-            }
-            for service in ("postgres", "backend"):
-                logs = subprocess.run(command + ["logs", "--no-color", "--tail", "120", service], capture_output=True, text=True)
-                output = logs.stdout + logs.stderr
-                print(service, "recent error categories", {name: output.count(phrase) for name, phrase in categories.items() if phrase in output})
-            PY
+      - name: Inspect production database state
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file="$RUNNER_TEMP/scrappy-diagnostic-key"
+          known_hosts="$RUNNER_TEMP/scrappy-diagnostic-known-hosts"
+          trap 'rm -f "$key_file" "$known_hosts"' EXIT
+          printf '%s\n' "$SERVER_SSH_KEY" > "$key_file"
+          chmod 600 "$key_file"
+          ssh-keyscan -T 10 -H "$SERVER_HOST" > "$known_hosts"
+          ssh -4 -T -i "$key_file" \
+            -o UserKnownHostsFile="$known_hosts" \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            "${SERVER_USER}@${SERVER_HOST}" bash -s <<'REMOTE_SCRIPT'
+          set -eu
+          for service in postgres backend db-cache; do
+            container=$(docker ps -aq --filter "label=com.docker.compose.service=$service" | head -n 1)
+            if [ -z "$container" ]; then
+              printf '::warning title=Scrappy %s container::missing\n' "$service"
+              continue
+            fi
+            state=$(docker inspect --format '{{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} restarts={{.RestartCount}} exit={{.State.ExitCode}}' "$container")
+            printf '::warning title=Scrappy %s container::%s\n' "$service" "$state"
+            logs=$(docker logs --tail 120 "$container" 2>&1 || true)
+            for pattern in 'No space left on device' 'Permission denied' 'database system is ready to accept connections' 'FATAL:' 'PANIC:' 'OperationalError' 'ConnectionRefusedError' 'InvalidPasswordError' 'UndefinedColumnError'; do
+              count=$(printf '%s\n' "$logs" | grep -Fc "$pattern" || true)
+              if [ "$count" -gt 0 ]; then
+                printf '::warning title=Scrappy %s log category::%s count=%s\n' "$service" "$pattern" "$count"
+              fi
+            done
+          done
+          free_kb=$(df -Pk /var/lib/docker | awk 'NR==2 { print $4 }')
+          printf '::warning title=Scrappy free disk::%s KB\n' "$free_kb"
+          REMOTE_SCRIPT
 
   validate:
     runs-on: ubuntu-latest
