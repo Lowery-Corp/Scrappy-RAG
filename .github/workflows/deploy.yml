@@ -61,6 +61,26 @@ jobs:
           done
           free_kb=$(df -Pk /var/lib/docker | awk 'NR==2 { print $4 }')
           printf '::warning title=Scrappy free disk::%s KB\n' "$free_kb"
+          usage=$(docker system df --format '{{.Type}}={{.Size}} (reclaimable {{.Reclaimable}})' | paste -sd ';' -)
+          printf '::warning title=Scrappy Docker usage::%s\n' "$usage"
+          if [ "$free_kb" -lt 1048576 ]; then
+            used_ids=$(docker ps -aq | xargs -r docker inspect --format '{{.Image}}' | sort -u)
+            candidate_ids=$(docker image ls --no-trunc --format '{{.ID}} {{.Repository}}' | awk '$2 ~ /(^|\/)scrappys-(scrapyard|house)$/ { print $1 }' | sort -u)
+            removed=0
+            failed=0
+            for image_id in $candidate_ids; do
+              if printf '%s\n' "$used_ids" | grep -Fxq "$image_id"; then
+                continue
+              fi
+              if docker image rm --force "$image_id" >/dev/null 2>&1; then
+                removed=$((removed + 1))
+              else
+                failed=$((failed + 1))
+              fi
+            done
+            free_after_kb=$(df -Pk /var/lib/docker | awk 'NR==2 { print $4 }')
+            printf '::warning title=Scrappy app image cleanup::removed=%s failed=%s free_after=%s KB\n' "$removed" "$failed" "$free_after_kb"
+          fi
           REMOTE_SCRIPT
 
   validate:
