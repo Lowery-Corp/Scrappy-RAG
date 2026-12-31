@@ -19,7 +19,7 @@ export default function About() {
   const startPath = isAuthenticated ? "/store" : "/user/create";
 
   return (
-    <div className="bg-white text-zinc-900 dark:bg-zinc-950 dark:text-cream">
+    <div className="scrappy-about bg-white text-zinc-900 dark:bg-zinc-950 dark:text-cream">
       <section className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:px-10 lg:py-24">
           <div className="max-w-xl">

@@ -493,6 +493,22 @@ try {
     await page.close();
   });
 
+  await check("chat delete action becomes visible on keyboard focus", async () => {
+    const state = fixture();
+    const { page, errors } = await setup(browser, state, { width: 1440, height: 900 });
+    await page.goto(`${base}/chat/${id(1)}`);
+    const chat = page.getByRole("button", { name: /^Chat 1 / });
+    await chat.waitFor();
+    await chat.focus();
+    await page.keyboard.press("Tab");
+    const action = page.getByRole("button", { name: "Delete Chat 1", exact: true });
+    assert.equal(await action.evaluate((element) => document.activeElement === element), true);
+    const opacity = await action.evaluate((element) => Number(getComputedStyle(element).opacity));
+    assert.equal(opacity, 1, `Focused chat delete action is transparent (${opacity})`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
   await check("mobile chat sidebar folds to a compact bar", async () => {
     const state = fixture();
     const { page, errors } = await setup(browser, state, { width: 390, height: 844 });
@@ -770,6 +786,40 @@ try {
     await page.getByRole("button", { name: "Retry processing pending.pdf" }).click();
     await page.getByRole("button", { name: "Retry processing pending.pdf" }).waitFor({ state: "detached" });
     assert.equal(state.calls.filter((call) => call.includes("POST /api/v1/blob/retry/")).length, 2);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await check("file row keeps filename, metadata and both actions reachable at narrow widths", async () => {
+    const state = fixture();
+    state.structure = { "pending.pdf": null };
+    state.fileStatuses["pending.pdf"] = "failed";
+    const { page, errors } = await setup(browser, state);
+    await page.goto(`${base}/store`);
+    const row = page.locator(".group").filter({ has: page.getByText("pending.pdf", { exact: true }) });
+    await row.waitFor();
+    for (const width of [320, 1050, 1051]) {
+      await page.setViewportSize({ width, height: 844 });
+      const geometry = await row.evaluate((element) => {
+        const cells = [...element.children];
+        const rect = (node) => node.getBoundingClientRect();
+        const name = rect(cells[1]);
+        const size = rect(cells[2]);
+        const status = rect(cells[3]);
+        const actions = [...cells[6].querySelectorAll("button")].map(rect);
+        const bounds = rect(element);
+        return { nameWidth: name.width, sizeWidth: size.width, statusWidth: status.width,
+          actions: actions.map((button) => ({ left: button.left, right: button.right, width: button.width })),
+          left: bounds.left, right: bounds.right,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      assert.ok(geometry.nameWidth >= 70, `${width}px filename width: ${JSON.stringify(geometry)}`);
+      assert.ok(geometry.sizeWidth >= 20 && geometry.statusWidth >= 55, `${width}px metadata hidden`);
+      assert.equal(geometry.actions.length, 2);
+      assert.ok(geometry.actions.every((button) => button.width >= 45 && button.left >= geometry.left - 1 && button.right <= geometry.right + 1), `${width}px action clipped`);
+      assert.ok(geometry.actions[0].right <= geometry.actions[1].left + 1, `${width}px actions overlap`);
+      assert.ok(geometry.overflow <= 1, `${width}px page overflows by ${geometry.overflow}`);
+    }
     assert.deepEqual(errors, []);
     await page.close();
   });

@@ -86,3 +86,155 @@ code {
   font-family: var(--mono);
   font-size: 15px;
 }
+
+/* Shared workbench rhythm; existing routes and controls retain their structure. */
+.scrappy-auth :is(h1, h2),
+.scrappy-about :is(h1, h2, h3),
+.scrappy-store :is(h1, h2),
+.scrappy-chat :is(h1, h2) {
+  letter-spacing: -0.025em;
+}
+
+.scrappy-auth :is(section, form),
+.scrappy-about section,
+.scrappy-store,
+.scrappy-chat {
+  min-width: 0;
+}
+
+.scrappy-auth section[aria-label] {
+  background: #18181b;
+  border-color: #443c34;
+}
+
+.scrappy-auth section[aria-label] h2 {
+  margin-top: 8px;
+}
+
+.scrappy-auth section[aria-label] input:hover {
+  border-color: #92765b;
+}
+
+.scrappy-auth section[aria-label] input:focus-visible {
+  border-color: #f97316;
+}
+
+.scrappy-auth input,
+.scrappy-store input,
+.scrappy-chat :is(input, textarea, select) {
+  caret-color: #f97316;
+}
+
+.dark .scrappy-about section:nth-of-type(2) {
+  background: #18181b;
+}
+
+.scrappy-about section:nth-of-type(3) li {
+  align-items: baseline;
+}
+
+.scrappy-file-list {
+  font-variant-numeric: tabular-nums;
+}
+
+.scrappy-file-list > div > div.group {
+  min-width: 0;
+  transition: background-color 160ms ease-out;
+}
+
+.scrappy-file-list > div > div.group:focus-within {
+  background: #29221e;
+}
+
+.scrappy-file-list > div > div.group > div:nth-child(3),
+.scrappy-file-list > div > div.group > div:nth-child(5),
+.scrappy-file-list > div > div.group > div:nth-child(6) {
+  font-variant-numeric: tabular-nums;
+}
+
+.scrappy-file-list > div > div.group button:focus-visible {
+  opacity: 1;
+}
+
+.scrappy-file-list > div > div.group > div:last-child {
+  gap: 4px;
+}
+
+@media (min-width: 1051px) {
+  .scrappy-file-list > div > div:first-child,
+  .scrappy-file-list > div > div.group {
+    grid-template-columns: 36px minmax(0, 1fr) 80px 95px 110px 110px 176px;
+  }
+}
+
+.scrappy-file-list .rounded-full.ring-1 {
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scrappy-chat aside button:focus-visible,
+.scrappy-chat section button:focus-visible,
+.scrappy-store button:focus-visible {
+  outline-color: #fb923c;
+  outline-width: 2px;
+  outline-style: solid;
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) and (max-width: 1050px) {
+  .scrappy-file-list > div > div:first-child,
+  .scrappy-file-list > div > div.group {
+    grid-template-columns: 36px minmax(0, 1fr) 80px 95px 176px;
+  }
+
+  .scrappy-file-list > div > div:first-child > :nth-child(5),
+  .scrappy-file-list > div > div:first-child > :nth-child(6),
+  .scrappy-file-list > div > div.group > :nth-child(5),
+  .scrappy-file-list > div > div.group > :nth-child(6) {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .scrappy-file-list > div > div.group {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding: 12px;
+  }
+
+  .scrappy-file-list > div > div.group > :nth-child(2) {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  .scrappy-file-list > div > div.group > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  .scrappy-file-list > div > div.group > :nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .scrappy-file-list > div > div.group > div:last-child {
+    grid-column: 2 / 4;
+    grid-row: 3;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+
+  .scrappy-chat section {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrappy-auth *, .scrappy-about *, .scrappy-store *, .scrappy-chat * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

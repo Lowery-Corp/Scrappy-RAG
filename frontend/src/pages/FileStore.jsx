@@ -367,7 +367,7 @@ export default function FileStore() {
     selectedFolders.length === 1 && selectedItems.length === 1;
 
   return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-950">
+    <div className="scrappy-store min-h-[calc(100vh-4.25rem)] bg-zinc-950">
       <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
         {isLoading && (
           <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-orange-600 dark:text-orange-300">

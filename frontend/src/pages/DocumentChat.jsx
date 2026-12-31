@@ -558,7 +558,7 @@ export default function DocumentChat() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-950">
+    <div className="scrappy-chat min-h-[calc(100vh-4.25rem)] bg-zinc-950">
       <PopupBanner />
       {chatPageError && (
         <div role="alert" className="mx-3 mt-3 rounded-lg border border-rose-900/70 bg-rose-950/30 p-3 text-sm text-rose-300">
