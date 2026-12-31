@@ -318,7 +318,7 @@ export default function ChatSidebar({
                 {!multiSelectMode && (
                   <button
                     type="button"
-                    className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-red-600 opacity-100 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 lg:opacity-0 lg:group-hover:opacity-100"
+                    className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-red-600 opacity-100 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
                     onClick={() => confirmDelete([chatId])}
                     aria-label={`Delete ${chatName}`}
                   >

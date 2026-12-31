@@ -6,7 +6,7 @@ const workflow = [
 
 export default function AuthPageFrame({ title, description, formTitle, children }) {
   return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-zinc-950">
+    <div className="scrappy-auth min-h-[calc(100vh-4.25rem)] bg-zinc-950">
       <div className="mx-auto grid min-h-[calc(100vh-4.25rem)] max-w-7xl items-center gap-9 px-5 py-10 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.82fr)] lg:gap-16 lg:px-10 lg:py-20">
         <section className="max-w-xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Your document workspace</p>

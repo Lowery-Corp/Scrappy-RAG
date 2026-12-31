@@ -87,7 +87,7 @@ export default function FileDisplay({
 
   return (
     <div
-      className={`relative overflow-hidden border-y border-cream-line/40 bg-zinc-900/30 transition-all ${
+      className={`scrappy-file-list relative overflow-hidden border-y border-cream-line/40 bg-zinc-900/30 transition-colors ${
         isDragOver
           ? "ring-2 ring-orange-500 bg-orange-50 dark:bg-orange-900/10"
           : ""
